@@ -52,6 +52,10 @@ computes in float: replicate it.
 
 ## Specific machines (most have a test named after them; the rest are in machine-table.test.ts)
 
+- Singleblock output slots (`singleblock-output-slots.ts`): a machine rolls only as many outputs
+  as it has slots and voids the rest. The Macerator family is LV/MV one, HV two, EV three, IV and
+  up four (`LoaderMetaTileEntities.registerMacerator`); the limit also patches the oracle's
+  runtime outputs. Exam: `solver/singleblock-output-slots.test.ts`.
 - Fusion (`fusion.ts`): fixed reactor tier; 2/2 OCs on I-III, 4/4 on IV-V, capped by mark
   minus recipe tier; compact reactors run 64 parallels per mark above the recipe's startup
   band (strict `<` for bonuses, `<=` for tiers). Startup EU is the recipe's

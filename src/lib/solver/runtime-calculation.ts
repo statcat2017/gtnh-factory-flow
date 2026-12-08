@@ -6,6 +6,11 @@ import {
 } from "@/lib/model/tiers";
 import { getMachineBehaviour } from "@/lib/machines/machine-table";
 import { isFusionRecipe } from "@/lib/machines/fusion";
+import {
+  singleblockOutputSlots,
+  voidOutputsBeyondSlots,
+} from "@/lib/machines/singleblock-output-slots";
+import { getNodeRunTier } from "./power";
 import type {
   FactoryNode,
   MachineTier,
@@ -79,7 +84,10 @@ export function selectRuntimeCalculationVariant(
 }
 
 export function getRuntimeCalculationOutputs(
-  recipe: Pick<Recipe, "runtimeCalculation" | "outputs"> & { machineType?: string },
+  recipe: Pick<Recipe, "runtimeCalculation" | "outputs"> &
+    Partial<
+      Pick<Recipe, "machineType" | "machineProfile" | "minimumTier" | "maximumTier" | "availableTiers" | "eut">
+    >,
   node: Pick<FactoryNode, "machineHandlerId" | "overclockTier" | "coilTier" | "machineConfigTiers">,
 ): RecipeOutput[] | undefined {
   const variant = selectRuntimeCalculationVariant(recipe, node);
@@ -87,7 +95,7 @@ export function getRuntimeCalculationOutputs(
     return undefined;
   }
 
-  return variant.outputs.map((runtimeOutput) => {
+  const outputs = variant.outputs.map((runtimeOutput) => {
     const existing = recipe.outputs.find(
       (output) => output.kind === runtimeOutput.kind && output.id === runtimeOutput.id,
     );
@@ -108,6 +116,12 @@ export function getRuntimeCalculationOutputs(
       byproduct: existing?.byproduct,
     };
   });
+  const tier = getNodeRunTier(
+    { ...recipe, eut: recipe.eut ?? 0, minimumTier: recipe.minimumTier ?? "ULV" },
+    node,
+  );
+  const slotLimit = singleblockOutputSlots(recipe, tier);
+  return slotLimit === undefined ? outputs : voidOutputsBeyondSlots(outputs, slotLimit);
 }
 
 export function runtimeCalculationWarning(
