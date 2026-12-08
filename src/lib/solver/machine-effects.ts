@@ -6,6 +6,7 @@ import {
 } from "@/lib/machines/extreme-entity-crusher";
 import { getTgsOutputMultiplier, isTgsRecipe } from "@/lib/machines/tree-growth-simulator";
 import { getVatOutputMultiplier, isVatRecipe } from "@/lib/machines/bacterial-vat";
+import { singleblockOutputSlots } from "@/lib/machines/singleblock-output-slots";
 import {
   getRecipeCoilTierControl,
   getRecipeMachineConfigTierControls,
@@ -144,11 +145,18 @@ export function buildMachineContext(
 }
 
 export function getMachineOutputMultiplier(
-  recipe: Pick<Recipe, "machineType" | "source" | "nei" | "machineConfigControls" | "metadata">,
+  recipe: Pick<Recipe, "machineType" | "source" | "nei" | "machineConfigControls" | "metadata"> &
+    Partial<Pick<Recipe, "outputs" | "machineProfile">>,
   node: Pick<FactoryNode, "machineConfigTiers"> & Partial<Pick<FactoryNode, "machineHandlerId">>,
   output: RecipeOutput,
   tier: VoltageTier,
 ): number {
+  // A singleblock with fewer output slots than the recipe has item outputs voids the rest.
+  const slotLimit = singleblockOutputSlots(recipe, tier);
+  if (slotLimit !== undefined && output.kind === "item") {
+    const itemOutputs = (recipe.outputs ?? []).filter((entry) => entry.kind === "item");
+    if (itemOutputs.indexOf(output) >= slotLimit) return 0;
+  }
   if (isEecRecipe(recipe)) {
     return getEecOutputMultiplier(
       recipe as Partial<Pick<Recipe, "outputs">> & typeof recipe,
