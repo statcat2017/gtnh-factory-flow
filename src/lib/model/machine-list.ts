@@ -103,7 +103,19 @@ export function buildMachineList(
     const count = crop ? cropsNhHarvesterMachineCount(crop, seeds) : units;
     // Parallel processing affects draw, never the number of physical machines.
     const parallel = Math.max(1, node.parallel);
-    const runningCount = solving || usage > 0 ? count : 0;
+    // Peak bills the machines the card builds at full draw; average bills what the plan actually runs.
+    // In Solve/Pool the row's count is the solved requirement, but the card builds its pin when it has
+    // one, so the two columns differ whenever a pin exceeds what its inputs can keep busy.
+    const pin = (node.solvePin ?? 0) > 0 ? node.solvePin! : undefined;
+    const builtCount = crop
+      ? count
+      : solving
+        ? required > 0
+          ? (pin ?? required)
+          : 0
+        : usage > 0
+          ? count
+          : 0;
     const report = sections[0]?.report;
     const steam = sections[0]?.steam;
     const peakDraw = Math.max(0, ...sections.map((part) => part.report?.drawEuT ?? 0));
@@ -126,15 +138,17 @@ export function buildMachineList(
     })();
     const powerEuT = recipe.power?.euPerTick;
     const madeEuT =
-      powerEuT !== undefined && powerEuT >= 0 ? powerEuT * runningCount * parallel : undefined;
+      powerEuT !== undefined && powerEuT >= 0 ? powerEuT * builtCount * parallel : undefined;
+    const avgMadeEuT =
+      powerEuT !== undefined && powerEuT >= 0 ? average(() => powerEuT) : undefined;
     const euT = report
-      ? peakDraw * runningCount * parallel
+      ? peakDraw * builtCount * parallel
       : cropEuT !== undefined
         ? solving || usage > 0
           ? cropEuT
           : 0
         : powerEuT !== undefined && powerEuT < 0
-          ? -powerEuT * runningCount * parallel
+          ? -powerEuT * builtCount * parallel
           : undefined;
     const avgEuT = report
       ? average((part) => part.report?.drawEuT ?? 0)
@@ -144,7 +158,7 @@ export function buildMachineList(
     const steamLs = steam
       ? Math.max(...sections.map((part) => part.steam?.drawSteamPerTick ?? 0)) *
         20 *
-        runningCount *
+        builtCount *
         parallel
       : undefined;
     const avgSteamLs = steam
@@ -179,7 +193,7 @@ export function buildMachineList(
       steamLs,
       avgSteamLs,
       madeEuT,
-      avgMadeEuT: madeEuT !== undefined ? madeEuT * (solving ? 1 : usage) : undefined,
+      avgMadeEuT,
       pressure: steam ? (steam.highPressure ? "high-pressure" : "bronze") : undefined,
       state: report?.state ?? "ok",
     });
