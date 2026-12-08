@@ -1,9 +1,8 @@
 name: Deploy site
 
 on:
-  push:
-    branches:
-      - main
+  # Dispatch only on this fork: the deploy job targets the `gtnh-export`
+  # self-hosted runner, which does not exist here.
   workflow_dispatch:
 
 permissions:

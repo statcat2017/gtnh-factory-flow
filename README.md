@@ -1,7 +1,12 @@
-# GTNH Factory Flow
+# GTNH Factory Planner (working title)
 
-A production-chain planner for GregTech: New Horizons, live at
-[gtnhplanner.com](https://gtnhplanner.com).
+A production-chain planner for GregTech: New Horizons, being rebuilt by the community as
+a fork of [GTNH Factory Flow](https://github.com/jackwrichards/gtnh-factory-flow), the
+planner that runs at [gtnhplanner.com](https://gtnhplanner.com).
+
+> **Status: early revival.** This fork (`statcat2017/gtnh-factory-flow`) is being
+> stripped back to a focused, local-first planner. There is no public deployment from
+> this fork; [gtnhplanner.com](https://gtnhplanner.com) remains the live upstream site.
 
 Search the real GTNH recipe set, place recipes as machine cards on a board, wire outputs
 to inputs, and the solver works out rates, machine counts, power, bottlenecks and
@@ -15,9 +20,13 @@ be posted to the community hub.
 ```bash
 npm install
 npm run dev        # http://localhost:3000
+npm run dev:local  # PGlite local DB + local live service + web; no external services
 npm run typecheck
 npm run test
 ```
+
+On Node 26+, run tests with `NODE_OPTIONS=--no-experimental-webstorage`; Node's
+experimental global `localStorage` otherwise shadows jsdom's in vitest.
 
 The app needs a recipe dataset. Either proxy the live one:
 
@@ -50,3 +59,9 @@ This project started as a fork of
 [Samiracle64/gtnh-factory-flow](https://github.com/Samiracle64/gtnh-factory-flow) and has
 since diverged into an independent codebase. The original work is MIT licensed and its
 copyright is retained in `LICENSE`.
+
+This repository is a fork of
+[jackwrichards/gtnh-factory-flow](https://github.com/jackwrichards/gtnh-factory-flow),
+which continues that lineage. Upstream's copyright notices stay in `LICENSE`, and the
+"GTNH Factory Flow" name and the [gtnhplanner.com](https://gtnhplanner.com) site remain
+with their maintainers.
