@@ -84,6 +84,63 @@ describe("the machine list follows each board card", () => {
     },
   );
 
+  it("shows a pinned Solve card's built count on peak and its solved count on average", () => {
+    // #162: the machines tab read the same power in both columns. A card pinned above what its
+    // input supplies builds at the pin but only runs the solved count, so peak and average differ.
+    const recipe = (id: string, inputs: string[], outputs: string[]): Recipe => ({
+      id,
+      name: id,
+      machineType: "Bender",
+      minimumTier: "LV",
+      durationTicks: 20,
+      eut: 8,
+      inputs: inputs.map((input) => ({ kind: "item", id: input, amount: 1 })),
+      outputs: outputs.map((output) => ({ kind: "item", id: output, amount: 1 })),
+    });
+    const p = closeBoundaries({
+      schemaVersion: PROJECT_SCHEMA_VERSION,
+      id: "pinned-solve-power",
+      name: "Pinned solve power",
+      solveMode: true,
+      planMode: true,
+      fuelProfiles: [],
+      recipes: [recipe("make", ["ore"], ["gear"]), recipe("use", ["gear"], ["kit"])],
+      edges: [{ id: "gear", source: "a", target: "b", resourceKind: "item", resourceId: "gear" }],
+      nodes: [
+        {
+          id: "a",
+          recipeId: "make",
+          machineCount: 1,
+          parallel: 1,
+          enabled: true,
+          overclockTier: "LV",
+          solvePin: 1,
+          position: { x: 0, y: 0 },
+        },
+        {
+          id: "b",
+          recipeId: "use",
+          machineCount: 2,
+          parallel: 1,
+          enabled: true,
+          overclockTier: "LV",
+          solvePin: 2,
+          position: { x: 400, y: 0 },
+        },
+      ],
+      storages: [],
+    });
+    const result = calculateThroughput(p);
+    const line = buildMachineList(p, result).find((entry) => entry.nodeId === "b")!;
+    // The board shows the solved count the input can feed (one machine)...
+    expect(line.count).toBeCloseTo(1, 5);
+    // ...the peak column bills the two machines that were built...
+    expect(line.euT).toBeCloseTo(16, 5);
+    // ...and the average column bills the one machine the plan actually runs.
+    expect(line.avgEuT).toBeCloseTo(8, 5);
+    expect(line.euT).not.toBeCloseTo(line.avgEuT!);
+  });
+
   it("retains zero-demand cards at zero and does not bill retained nameplate results", () => {
     const p = closeBoundaries({ ...project(), solveMode: true });
     const lines = buildMachineList(p, calculateThroughput(p));
