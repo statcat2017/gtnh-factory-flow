@@ -2,7 +2,6 @@
 
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useCommunityUser } from "@/components/community/auth";
 import { IconPicker, iconSuggestionsFromStats } from "@/components/IconPicker";
 import { formatRelativeDate } from "@/components/shelf-cards";
 import {
@@ -10,7 +9,6 @@ import {
   getCommunityPlan,
   listCommunityPlans,
   patchCommunityPlan,
-  voteCommunityPlan,
 } from "@/lib/community/client";
 import { withAuthor } from "@/lib/community/search-query";
 import { copyCommunityPost, openCommunityPost } from "@/lib/community/open-post";
@@ -98,13 +96,10 @@ export function SetupsGrid({
   onTotal?: (total: number) => void;
 }) {
   const savedIds = useSavedSetups();
-  const { user, isLoading: isAuthLoading } = useCommunityUser();
   const ownFilters = useSetupFilters("active");
   const filters = outerFilters ?? ownFilters;
   const { query, setQuery, maxTier, setMaxTier, debouncedMaxEuT, makesKeys, takesKeys } = filters;
   const sort = filters.sort as CommunityPlanSort;
-  /** The public list narrowed to the account's own posts. */
-  const [onlyMine, setOnlyMine] = useState(false);
   const debouncedQuery = useDebouncedValue(query, 250);
   const [shelf, setShelfState] = useState<Shelf>();
   const setShelf = (next: Shelf | ((current: Shelf | undefined) => Shelf | undefined)) =>
@@ -148,9 +143,9 @@ export function SetupsGrid({
     return () => window.removeEventListener(SETUPS_CHANGED_EVENT, refresh);
   }, []);
 
-  const username = user?.username ?? "";
+  const username = "";
   const search = debouncedQuery.trim();
-  const mineOnly = scope === "mine" || (scope === "network" && onlyMine && Boolean(username));
+  const mineOnly = false;
   const key = `${scope}|${mineOnly ? "mine" : ""}|${sort}|${maxTier}|${debouncedMaxEuT ?? ""}|${makesKeys.join(",")}|${takesKeys.join(",")}|${search}|${username}|${refreshTick}|${scope === "saved" ? savedIds.join(",") : ""}`;
   const activePage = target.key === key ? target.page : 1;
 
@@ -226,7 +221,7 @@ export function SetupsGrid({
   const remembered = shelf?.key === key ? shelf : shelfMemory.get(key);
   const isCurrent = remembered !== undefined;
   const plans = remembered?.plans ?? [];
-  const needsAccount = scope === "mine" && !username;
+  const needsAccount = false;
   const isLoading = !needsAccount && (!isCurrent || remembered.page !== activePage);
   const hasMore = isCurrent && remembered.plans.length < remembered.total;
   const shelfTotal = isCurrent ? remembered.total : undefined;
@@ -304,21 +299,6 @@ export function SetupsGrid({
         })),
       () => refreshedStatsRef.current.delete(planId),
     );
-  };
-
-  const vote = async (plan: CommunityPlanSummary) => {
-    try {
-      const response = await voteCommunityPlan(plan.id, 1);
-      patchPlan(plan.id, (entry) => ({
-        ...entry,
-        upvotes: response.upvotes,
-        downvotes: response.downvotes,
-        score: response.score,
-        myVote: response.myVote,
-      }));
-    } catch (thrown) {
-      fail(thrown, "Voting failed.");
-    }
   };
 
   // Opening someone else's setup makes a copy; owners resume their design, or
@@ -461,7 +441,6 @@ export function SetupsGrid({
               posted: detailPlan.isMine === true,
               privatePost: detailPlan.isMine === true && !detailPlan.isPublic,
             },
-            commentsPlanId: detailPlan.id,
             onEdit: detailPlan.isMine
               ? async (patch) => {
                   try {
@@ -492,13 +471,6 @@ export function SetupsGrid({
               : undefined,
             actionBusy: busyId === detailPlan.id,
             keys: [
-              {
-                label: detailPlan.myVote === 1 ? "Take back your vote" : "Vote this up",
-                icon: "vote",
-                active: detailPlan.myVote === 1,
-                count: detailPlan.score,
-                onClick: () => void vote(detailPlan),
-              },
               {
                 label: "Copy the share link",
                 icon: "link",
@@ -532,11 +504,6 @@ export function SetupsGrid({
         }
         sortOptions={SETUP_SORTS}
         knownTags={knownTags}
-        myPosts={
-          scope === "network" && username
-            ? { checked: onlyMine, onChange: setOnlyMine }
-            : undefined
-        }
         itemFilter={scope !== "saved"}
       />
       )}
@@ -553,12 +520,7 @@ export function SetupsGrid({
         }}
       >
         {error ? <p className="mb-2 text-[11px] text-red-400">{error}</p> : null}
-        {needsAccount && !isAuthLoading ? (
-          <p className="text-[12px] leading-relaxed text-[var(--mc-ink-muted)]">
-            Sign in (top right) to see your posts here. Share a design with the Share button
-            in the header, then manage it from this page.
-          </p>
-        ) : isLoading && plans.length === 0 ? (
+        {isLoading && plans.length === 0 ? (
           // Loading is a moment the whole page is about, so it sits in the
           // middle, large, and breathes: not a whisper in the corner.
           <div className="flex h-full min-h-[240px] items-center justify-center">
@@ -606,7 +568,6 @@ export function SetupsGrid({
                     social={{
                       score: plan.score,
                       myVote: plan.myVote,
-                      onVote: () => void vote(plan),
                       downloads: plan.downloads,
                       comments: plan.commentCount,
                     }}

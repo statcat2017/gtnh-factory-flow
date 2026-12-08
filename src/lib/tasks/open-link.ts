@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { readDesign } from "@/lib/designs/design-storage";
 import { leaveLibrary } from "@/lib/library/library-tab";
-import { openSharedPlan } from "@/lib/library/open-shared";
 import { parseDocKey } from "@/lib/live/protocol";
 import type { FactoryProject, PlanTaskLink } from "@/lib/model/types";
 import { leaveWelcomeTab } from "@/lib/welcome/welcome-tab";
@@ -43,18 +42,10 @@ function hasCard(project: FactoryProject | undefined, node: string): boolean {
   return Boolean(project && boardCardLabel(project, node) !== undefined);
 }
 
-/** Puts a design of this device on the board (a copy of a shared plan opens live, as from Shared with me). */
-export async function activateDesign(design: {
-  id: string;
-  name: string;
-  cloud?: { ownerId: string; ownerName: string; designId: string };
-}): Promise<void> {
+/** Puts a design of this device on the board. */
+export async function activateDesign(design: { id: string; name: string }): Promise<void> {
   const store = useDesignStore.getState();
-  if (design.cloud) {
-    await store.openSharedDesign(design.cloud, design.name);
-  } else {
-    await store.switchToDesign(design.id);
-  }
+  await store.switchToDesign(design.id);
   leaveWelcomeTab();
   leaveLibrary();
 }
@@ -65,22 +56,9 @@ export async function openTaskLink(link: PlanTaskLink): Promise<"plan-gone" | "c
   const me = myAccountId();
   let design = designForPlan(store.designs, link.plan, me);
   if (!design) {
-    const key = parseDocKey(link.plan);
-    if (!key || key.ownerId === me) {
-      return "plan-gone";
-    }
-    try {
-      await openSharedPlan({ ownerId: key.ownerId, ownerName: "", designId: key.designId }, "");
-    } catch {
-      return "plan-gone";
-    }
-    design = designForPlan(useDesignStore.getState().designs, link.plan, me);
-    if (!design) {
-      return "plan-gone";
-    }
-  } else {
-    await activateDesign(design);
+    return "plan-gone";
   }
+  await activateDesign(design);
   // The plan lands on the canvas a moment after the design is named; wait for its card.
   for (let waited = 0; waited < 3000; waited += 100) {
     const factory = useFactoryStore.getState();

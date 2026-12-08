@@ -6,25 +6,20 @@ import {
   Link2,
   Pencil,
   LoaderCircle,
-  Share2,
   Unlink,
-  Users,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getCommunityPlan, voteCommunityPlan } from "@/lib/community/client";
+import { getCommunityPlan } from "@/lib/community/client";
 import { computeCommunityPlanStats } from "@/lib/community/plan-stats";
 import { noteSharedPlanGone, sharedPlanLink } from "@/lib/community/shared-link";
 import type { CommunityPlanSummary } from "@/lib/community/types";
-import { useCommunityAuthStore } from "@/store/community-auth-store";
 import { useDesignStore } from "@/store/design-store";
 import { useFactoryStore } from "@/store/factory-store";
-import { SharePlanDialog } from "@/components/community/SharePlanDialog";
 import { ScreenshotButton } from "@/components/export/ScreenshotButton";
 import { CopyPlanButton } from "@/components/export/CopyPlanButton";
 import { EntryIconSlot, IconPicker, iconSuggestionsFromStats } from "@/components/IconPicker";
 import { formatRelativeDate } from "@/components/shelf-cards";
 import { LiveFaces, LiveStatusChip } from "@/components/live/LiveFaces";
-import { PlanShareDialog } from "@/components/live/PlanShareDialog";
 import { isLiveConfigured } from "@/lib/live/live-config";
 
 /**
@@ -103,14 +98,7 @@ export function PlanIdentityDrawer() {
   );
 
   const linkedPlanId = project.metadata?.communityPlanId;
-  // The unlinked plan's way onto the network, right where its face is. Once
-  // linked, the strip carries its own Share in the same rightmost spot.
-  const [isSharing, setSharing] = useState(false);
-  // With live plans, Share is inviting people into this plan and posting a
-  // copy to the library is Publish: two keys, never one.
   const live = isLiveConfigured();
-  const signedIn = useCommunityAuthStore((state) => Boolean(state.user));
-  const [isInviting, setInviting] = useState(false);
 
   return (
     // min-w-0 matters: the board column's grid sizes its one track to its
@@ -144,46 +132,14 @@ export function PlanIdentityDrawer() {
           <>
             <LiveStatusChip />
             <LiveFaces />
-            <button
-              type="button"
-              data-plan-share
-              onClick={() => setInviting(true)}
-              disabled={!signedIn}
-              title={signedIn ? "Share this plan with people to edit it together" : "Sign in to share"}
-              aria-label="Share this plan"
-              className="plan-summary-action inline-flex h-6 shrink-0 items-center justify-center gap-1.5 rounded border border-line-strong px-2 text-fg hover:bg-surface-raised disabled:opacity-40"
-            >
-              <Users className="h-3 w-3" />
-              <span>Share</span>
-            </button>
           </>
         ) : null}
         {linkedPlanId ? (
           <LinkedPostStrip key={linkedPlanId} planId={linkedPlanId} />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setSharing(true)}
-            disabled={project.nodes.length === 0}
-            title={
-              project.nodes.length === 0
-                ? `${live ? "Publish" : "Share"}: build something first`
-                : live
-                  ? "Post a copy to Community"
-                  : "Share"
-            }
-            aria-label={live ? "Post a copy to Community" : "Share this setup"}
-            className="plan-summary-action inline-flex h-6 shrink-0 items-center justify-center gap-1.5 rounded border border-line-strong px-2 text-fg hover:bg-surface-raised disabled:opacity-40"
-          >
-            <Share2 className="h-3 w-3" />
-            <span>{live ? "Publish" : "Share"}</span>
-          </button>
-        )}
+        ) : null}
         <ScreenshotButton />
         <CopyPlanButton />
       </div>
-      {isSharing ? <SharePlanDialog onClose={() => setSharing(false)} /> : null}
-      {isInviting ? <PlanShareDialog onClose={() => setInviting(false)} /> : null}
 
       {isOpen ? (
         <div className="plan-summary-details grid gap-2 border-t border-line p-3">
@@ -256,14 +212,10 @@ function LinkedPostStrip({ planId }: { planId: string }) {
   const project = useFactoryStore((state) => state.project);
   const setProjectIdentity = useFactoryStore((state) => state.setProjectIdentity);
   const clearProjectCommunityLink = useFactoryStore((state) => state.clearProjectCommunityLink);
-  const signedIn = useCommunityAuthStore((state) => Boolean(state.user));
 
   const [post, setPost] = useState<CommunityPlanSummary>();
   const [loadState, setLoadState] = useState<"loading" | "ready" | "gone" | "error">("loading");
-  const [busy, setBusy] = useState<"vote">();
-  const [actionError, setActionError] = useState<string>();
   const [isLinkCopied, setLinkCopied] = useState(false);
-  const [isSharingAsOwn, setSharingAsOwn] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -316,41 +268,12 @@ function LinkedPostStrip({ planId }: { planId: string }) {
   }, [post, project.description, project.icon, setProjectIdentity]);
 
   // A design linked to a post that is not yours is stale (copies are plain
-  // designs), so the link is dropped once the server says so. Only while
-  // signed in: signed out, EVERY post reads as someone else's.
+  // designs), so the link is dropped once the server says so.
   useEffect(() => {
-    if (post && signedIn && post.isMine === false) {
+    if (post && post.isMine === false) {
       clearProjectCommunityLink();
     }
-  }, [post, signedIn, clearProjectCommunityLink]);
-
-  const runAction = async (kind: "vote", action: () => Promise<void>) => {
-    setBusy(kind);
-    setActionError(undefined);
-    try {
-      await action();
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : "That did not go through.");
-    } finally {
-      setBusy(undefined);
-    }
-  };
-
-  const vote = () =>
-    runAction("vote", async () => {
-      const response = await voteCommunityPlan(planId, 1);
-      setPost((current) =>
-        current
-          ? {
-              ...current,
-              upvotes: response.upvotes,
-              downvotes: response.downvotes,
-              score: response.score,
-              myVote: response.myVote,
-            }
-          : current,
-      );
-    });
+  }, [post, clearProjectCommunityLink]);
 
   const copyLink = async () => {
     const url = sharedPlanLink(planId);
@@ -406,28 +329,14 @@ function LinkedPostStrip({ planId }: { planId: string }) {
   return (
     <>
       <span
-        title={actionError ?? meta}
+        title={meta}
         className={[
           "min-w-0 shrink-[2] truncate text-[11px] compact:hidden",
-          actionError ? "text-red-500" : "text-fg-muted",
+          "text-fg-muted",
         ].join(" ")}
       >
-        {actionError ?? meta}
+        {meta}
       </span>
-      <button
-        type="button"
-        onClick={() => void vote()}
-        disabled={busy === "vote"}
-        title={post.myVote === 1 ? "You voted this setup up" : "Vote this setup up"}
-        className={[
-          "inline-flex h-6 shrink-0 items-center gap-0.5 rounded border px-1.5 text-xs tabular-nums",
-          post.myVote === 1
-            ? "border-emerald-600 text-emerald-500"
-            : "border-line-strong bg-surface text-fg-subtle hover:bg-surface-raised",
-        ].join(" ")}
-      >
-        <ArrowBigUp className="h-3.5 w-3.5" /> {post.score}
-      </button>
       <button
         type="button"
         onClick={() => void copyLink()}
@@ -441,19 +350,6 @@ function LinkedPostStrip({ planId }: { planId: string }) {
           <Link2 className="h-3.5 w-3.5" />
         )}
       </button>
-      {/* Same dialog as the top bar's Share, in the bar's rightmost spot:
-          the link and the public switch, since the post already follows
-          every save. */}
-      <button
-        type="button"
-        onClick={() => setSharingAsOwn(true)}
-        title={isLiveConfigured() ? "Published: the post and its link" : "Share"}
-        aria-label={isLiveConfigured() ? "Post a copy to Community" : "Share this setup"}
-        className={BAR_BUTTON}
-      >
-        <Share2 className="h-3.5 w-3.5" />
-      </button>
-      {isSharingAsOwn ? <SharePlanDialog onClose={() => setSharingAsOwn(false)} /> : null}
     </>
   );
 }

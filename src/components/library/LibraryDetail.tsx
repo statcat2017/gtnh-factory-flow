@@ -21,7 +21,6 @@ import { normalizeBlueprintTags } from "@/lib/blueprints/types";
 import type { PlanResourceStat } from "@/lib/community/types";
 import type { EntryIcon } from "@/lib/model/types";
 import { Face, formatEuT, type TileMarks } from "./LibraryTile";
-import { PlanComments } from "./PlanComments";
 
 /**
  * A design's detail page, replacing the grid (not a popup): the board
@@ -77,8 +76,6 @@ export interface LibraryDetailEntry {
   /** The board photograph, when there is one. */
   previewUrl?: string;
   marks?: TileMarks;
-  /** The post whose comments show; a private design has none. */
-  commentsPlanId?: string;
   /** The main action, with an optional adjacent action such as Open a copy. */
   primary: { label: string; onClick: () => void };
   secondary?: { label: string; onClick: () => void };
@@ -432,12 +429,8 @@ export function LibraryDetail({
             </div>
           ) : null}
 
-          {/* BELOW: comments on the left, needs and makes on the right. */}
+          {/* BELOW: needs and makes on the right. */}
           <div className="grid grid-cols-2 gap-4 compact:grid-cols-1">
-            <div className="flex min-w-0 flex-col gap-3">
-              {/* COMMENTS: only on something posted. */}
-              {entry.commentsPlanId ? <PlanComments planId={entry.commentsPlanId} /> : null}
-            </div>
             <div className="flex min-w-0 flex-col gap-3">
               {/* NEEDS AND MAKES: tight columns, all of them. */}
               {(entry.needs && entry.needs.length > 0) ||

@@ -4,10 +4,8 @@ import "./chrome.css";
 import "./library.css";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { requestShareDialog } from "@/lib/setups-tab";
 import { openDesigns, type DesignSummary } from "@/lib/designs/design-library";
 import { readDesign } from "@/lib/designs/design-storage";
-import { libraryRows } from "./library-rows";
 import { copyPlanCode } from "./share-actions";
 import { agoText, lastOpenOf } from "@/lib/library/last-open";
 import { leaveLibrary, setLibraryView, useLibraryTab } from "@/lib/library/library-tab";
@@ -20,15 +18,8 @@ import { tipAttrs } from "@/components/flow/clean/interaction";
 import { Face } from "@/components/library/LibraryTile";
 import { SETUP_SORTS, SetupsGrid } from "@/components/library/SetupsGrid";
 import { useSetupFilters } from "@/components/library/SetupsFilterBar";
-import { useCommunityUser } from "@/components/community/auth";
 import { ChromeMenu, chromeAnchorOf, MENU_ANCHOR_ATTR, type ChromeAnchor, type MenuEntry } from "./ChromeMenu";
-import { SharedWithMe } from "@/components/live/SharedWithMe";
-import { isLiveConfigured } from "@/lib/live/live-config";
-import { useCloudLibraryStore } from "@/lib/library/cloud-library";
 import { ChecklistIcon } from "./pixel-icons";
-
-/** Plans shared with you come with live plans: none of it shows without NEXT_PUBLIC_LIVE_URL. */
-const LIVE = isLiveConfigured();
 
 /**
  * The Library (the mod's LibraryView): a header with the two shelves, My plans (every plan kept, the most recently
@@ -38,21 +29,13 @@ const LIVE = isLiveConfigured();
 export function ModLibrary() {
   const library = useLibraryTab();
   const everyDesign = useDesignStore((state) => state.designs);
-  // Copies of plans shared with us are listed under Shared with me, never among ours.
-  const designs = useMemo(() => everyDesign.filter((design) => !design.cloud), [everyDesign]);
-  const sharedCount = useCloudLibraryStore((state) => state.shared?.length);
+  const designs = everyDesign;
   const filters = useSetupFilters("top");
   const [publicTotal, setPublicTotal] = useState<number>();
   const [mineQuery, setMineQuery] = useState("");
   const [menu, setMenu] = useState<{ kind: "sort" | "tier"; anchor: ChromeAnchor }>();
-  const { user } = useCommunityUser();
-  const showShared = LIVE && Boolean(user);
-  const shelf: "mine" | "public" | "shared" =
-    library.view.kind === "public" || library.view.kind === "saved"
-      ? "public"
-      : library.view.kind === "shared" && showShared
-        ? "shared"
-        : "mine";
+  const shelf: "mine" | "public" =
+    library.view.kind === "public" || library.view.kind === "saved" ? "public" : "mine";
   const closeMenu = useCallback(() => setMenu(undefined), []);
   const onTotal = useCallback((total: number) => setPublicTotal(total), []);
 
@@ -95,21 +78,13 @@ export function ModLibrary() {
     <div className="ml mx" data-mod-library="">
       <div className="ml-head">
         <ShelfTab label="MY PLANS" count={String(designs.length)} on={shelf === "mine"} onClick={() => setLibraryView({ kind: "all" })} />
-        {showShared ? (
-          <ShelfTab
-            label="SHARED WITH ME"
-            count={sharedCount === undefined ? "..." : String(sharedCount)}
-            on={shelf === "shared"}
-            onClick={() => setLibraryView({ kind: "shared" })}
-          />
-        ) : null}
         <ShelfTab
           label="COMMUNITY"
           count={publicTotal === undefined ? "..." : compact(publicTotal)}
           on={shelf === "public"}
           onClick={() => setLibraryView({ kind: "public" })}
         />
-        {shelf === "shared" ? null : shelf === "mine" ? (
+        {shelf === "mine" ? (
           <input
             className="ml-search"
             style={{ width: 240 }}
@@ -145,11 +120,6 @@ export function ModLibrary() {
             />
           </>
         ) : null}
-        {user ? (
-          <span className="ml-as" data-signed-in-as="">
-            Signed in as {user.username}
-          </span>
-        ) : null}
         <div
           className="mb-key ml-close"
           role="button"
@@ -166,10 +136,6 @@ export function ModLibrary() {
       <div className="ml-body">
         {shelf === "mine" ? (
           <MyPlans query={mineQuery} />
-        ) : shelf === "shared" ? (
-          <div className="ml-public ml-shared" data-shared-shelf="">
-            <SharedWithMe />
-          </div>
         ) : (
           <div className="ml-public">
             <SetupsGrid scope="network" presetQuery={library.view.kind === "public" ? library.view.search : undefined} filters={filters} bare onTotal={onTotal} />
@@ -230,13 +196,12 @@ function DropKey({ label, open, tip, onOpen }: { label: string; open: boolean; t
 
 function MyPlans({ query }: { query: string }) {
   const everyDesign = useDesignStore((state) => state.designs);
-  const allDesigns = useMemo(() => everyDesign.filter((design) => !design.cloud), [everyDesign]);
+  const allDesigns = everyDesign;
   const activeDesignId = useDesignStore((state) => state.activeDesignId);
   const addDesign = useDesignStore((state) => state.addDesign);
   const switchToDesign = useDesignStore((state) => state.switchToDesign);
   const renameDesign = useDesignStore((state) => state.renameDesign);
   const removeDesign = useDesignStore((state) => state.removeDesign);
-  const linkedPostId = useFactoryStore((state) => state.project.metadata?.communityPlanId);
   const [menu, setMenu] = useState<{ kind: "tile" | "delete"; id: string; name: string; anchor: ChromeAnchor }>();
   const [renaming, setRenaming] = useState<string>();
   const [now, setNow] = useState(() => Date.now());
@@ -280,16 +245,6 @@ function MyPlans({ query }: { query: string }) {
       { label: "Open", onSelect: () => void open(m.id) },
       { label: "Rename", onSelect: () => setRenaming(m.id) },
       { label: "Copy plan code", detail: "to paste or share", onSelect: () => void copyCode(m.id) },
-      ...libraryRows(
-        Boolean(m.id === activeDesignId ? linkedPostId : allDesigns.find((design) => design.id === m.id)?.communityPlanId),
-        (mode) => {
-          void (async () => {
-            await open(m.id);
-            requestShareDialog(mode);
-          })();
-        },
-        { taskBoard: Boolean(allDesigns.find((design) => design.id === m.id)?.taskBoard) },
-      ),
       {
         label: "Delete plan",
         tone: "red",

@@ -25,7 +25,6 @@ import { machineArtPixels } from "@/components/flow/MachinePicker";
 import { useMachineHandlerIcons } from "@/components/flow/machine-icons";
 import { tipAttrs } from "@/components/flow/clean/interaction";
 import { getPowerMachineIcon } from "@/lib/power/planner-data";
-import { useCommunityUser } from "@/components/community/auth";
 import type { PlanPicture, PlanTask, PlanTaskItem, PlanTaskLink } from "@/lib/model/types";
 import { PLAN_TASK_LIMITS } from "@/lib/model/schemas";
 import {
@@ -1085,7 +1084,6 @@ function SidePanel({
   const project = useFactoryStore((state) => state.project);
   const people = useTaskPeople();
   const liveStatus = useLiveSession((state) => state.status);
-  const { user } = useCommunityUser();
   const me = useTaskAuthor();
   const priority = shownPriority(task);
   const waits = blockersOf(project, task.id);
@@ -1223,31 +1221,7 @@ function SidePanel({
           ))}
         </div>
       ) : null}
-      {!user ? (
-        <>
-          {assignees.length === 0 ? <p className="tbx-faint">No one yet.</p> : null}
-          <button
-            type="button"
-            className="tbx-sign-in"
-            {...tipAttrs({ id: "task-box|sign-in", title: "Sign in to your account" })}
-            onClick={() => document.querySelector<HTMLElement>('[data-mb="account"]')?.click()}
-          >
-            Sign in to assign
-          </button>
-        </>
-      ) : isReadOnly ? null : (
-        <button
-          type="button"
-          className="tb-key tbx-assign"
-          {...tipAttrs({
-            id: "task-box|assign",
-            title: shared ? "Choose who is on it" : "Put yourself on it or take yourself off",
-          })}
-          onClick={assign}
-        >
-          {shared ? "Assign" : assignees.includes(me.id) ? "Unassign me" : "Assign me"}
-        </button>
-      )}
+      {assignees.length === 0 ? <p className="tbx-faint">No one yet.</p> : null}
     </div>
   );
   const waitingOn = (

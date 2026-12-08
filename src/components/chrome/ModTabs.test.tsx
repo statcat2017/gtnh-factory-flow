@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-const props = { onPaste: vi.fn(), onShare: vi.fn() };
+const props = { onPaste: vi.fn() };
 const rows = () => [...document.querySelectorAll('[role="menu"] [role="menuitem"]')].map((element) => element.textContent);
 
 describe("the plan tabs", () => {
@@ -86,7 +86,6 @@ describe("the plan tabs", () => {
     expect(rows()).toEqual([
       "Rename",
       "Copy plan codeto paste or share",
-      "Post a copy to Community...for other players",
       "Close tabkept in My plans",
       "Close other tabskept in My plans",
       "Delete plan",

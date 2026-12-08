@@ -19,14 +19,12 @@ import {
 } from "@/lib/datasets/browser-loader";
 import { loadResourceHistory, useFactoryStore } from "@/store/factory-store";
 import { useDesignStore } from "@/store/design-store";
-import { useCommunityAuthStore } from "@/store/community-auth-store";
 import { recordResourceTrend, resetResourceTrends } from "@/lib/resource-trends";
 import { useWorkspaceView, writeWorkspaceView } from "@/lib/workspace-view";
 import { openCommunityPost } from "@/lib/community/open-post";
 import { openPlanCodeFromAddress } from "@/lib/open-plan-code";
 import { forgetSharedPlanId, readSharedPlanId, syncSharedPlanAddress } from "@/lib/community/shared-link";
 import { useIsCompactViewport } from "@/lib/compact-view";
-import { startLibrarySync } from "@/lib/library/library-sync";
 import { startDesignTabSync } from "@/store/design-store";
 import { startLiveSessions } from "@/store/live-session";
 import { useLibraryTab } from "@/lib/library/library-tab";
@@ -45,7 +43,6 @@ import { TaskBoard, TaskLinkIndexController } from "./tasks/TaskBoard";
 import { AddToTaskMenu } from "./tasks/AddToTask";
 import { BoardToolbar } from "./chrome/BoardToolbar";
 import { isLiveConfigured } from "@/lib/live/live-config";
-import { BlueprintSaveDialog } from "./BlueprintSaveDialog";
 import { PowerSourceOverlay } from "./PowerSourceOverlay";
 import { FactoryFlow } from "./flow/FactoryFlow";
 import { useBoardSoundEffects } from "./flow/use-board-sound-effects";
@@ -215,17 +212,6 @@ export function FactoryPlannerApp() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
-  // The library follows the account: sign-in starts the sync, sign-out stops
-  // it, and every change here reaches the other devices a few seconds later.
-  useEffect(() => startLibrarySync(), []);
-
-  // Who is signed in is asked once as the app opens. The mod's bar has no
-  // account key (the Library has it), so nothing else asks before the Library
-  // opens, and the account sync and live plans wait for the answer.
-  useEffect(() => {
-    void useCommunityAuthStore.getState().hydrate();
-  }, []);
-
   // Other browser tabs of the planner share this library: keep the open
   // design current with their saves (design-store.ts, canvasBase).
   useEffect(() => startDesignTabSync(), []);
@@ -341,9 +327,6 @@ export function FactoryPlannerApp() {
       {/* The power source picker portals to the body, so it works from either
           layout and outranks the drawers on compact. */}
       {isCompact ? <PowerSourceOverlay /> : <ModPowerPicker />}
-      {/* Every pocket-to-shelf path (card save, share-a-pocket,
-          overwrite) confirms through this one dialog. */}
-      <BlueprintSaveDialog />
     </div>
   );
 }
