@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, Factory, Folder, FolderPlus, LayoutGrid, Star, Users } from "lucide-react";
+import { Bookmark, Factory, Folder, FolderPlus, LayoutGrid, Star } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -11,14 +11,12 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { getUiScale } from "@/lib/ui-scale";
-import { useCommunityUser } from "@/components/community/auth";
 import { IconPicker, iconSuggestionsFromStats } from "@/components/IconPicker";
 import { formatRelativeDate } from "@/components/shelf-cards";
-import { deleteCommunityPlan, listCommunityPlans, patchCommunityPlan } from "@/lib/community/client";
 import { sharedPlanLink } from "@/lib/community/shared-link";
 import type { CommunityPlanSummary } from "@/lib/community/types";
 import type { DesignSummary } from "@/lib/designs/design-library";
-import { SETUPS_CHANGED_EVENT, notifySetupsChanged, requestShareDialog } from "@/lib/setups-tab";
+import { SETUPS_CHANGED_EVENT } from "@/lib/setups-tab";
 import { setLibraryView, useLibraryTab } from "@/lib/library/library-tab";
 import { playBoardSound } from "@/lib/board-sounds";
 import { useSavedSetups } from "@/lib/library/saved-setups";
@@ -28,9 +26,6 @@ import { ArmedMenuItem, LibraryMenu, MenuHeading, MenuItem, MenuRule } from "./l
 import { Face, InlineName, LibraryTile } from "./LibraryTile";
 import { SetupsGrid } from "./SetupsGrid";
 import { SetupsFilterBar, useSetupFilters } from "./SetupsFilterBar";
-import { SharedWithMe } from "@/components/live/SharedWithMe";
-import { isLiveConfigured } from "@/lib/live/live-config";
-import { useCloudLibraryStore } from "@/lib/library/cloud-library";
 import { parsePlanSearch } from "@/lib/community/search-query";
 
 /**
@@ -63,8 +58,7 @@ export function LibraryPage() {
   const library = useLibraryTab();
   const everyDesign = useDesignStore((state) => state.designs);
   // Copies of plans shared with us live under Shared with me, not among ours.
-  const designs = useMemo(() => everyDesign.filter((design) => !design.cloud), [everyDesign]);
-  const sharedCount = useCloudLibraryStore((state) => state.shared?.length);
+  const designs = everyDesign;
   const folders = useDesignStore((state) => state.folders);
   const switchToDesign = useDesignStore((state) => state.switchToDesign);
   const copyDesign = useDesignStore((state) => state.copyDesign);
@@ -101,8 +95,7 @@ export function LibraryPage() {
   const [bulkDeleteArmed, setBulkDeleteArmed] = useState(false);
   /** The design whose preview page is up, if any. */
   const [detailId, setDetailId] = useState<string>();
-  const { posts: myPosts, signedIn } = useMyPosts();
-  const showShared = isLiveConfigured() && signedIn;
+  const { posts: myPosts } = useMyPosts();
   const savedIds = useSavedSetups();
 
   // The library has the search's voice for its pages: a page turned for
@@ -329,10 +322,6 @@ export function LibraryPage() {
   };
 
   const open = (id: string) => void switchToDesign(id);
-  const postDesign = async (id: string) => {
-    await switchToDesign(id);
-    requestShareDialog();
-  };
   const copyLink = async (design: DesignSummary) => {
     if (!design.communityPlanId) {
       return;
@@ -346,31 +335,7 @@ export function LibraryPage() {
       window.prompt("Copy this link:", url);
     }
   };
-  const setPostVisibility = async (design: DesignSummary, isPublic: boolean) => {
-    if (!design.communityPlanId) {
-      return;
-    }
-    try {
-      await patchCommunityPlan(design.communityPlanId, { isPublic });
-      notifySetupsChanged();
-    } catch (thrown) {
-      setError(thrown instanceof Error ? thrown.message : "Changing visibility failed.");
-    }
-  };
-  /**
-   * Deleting a design also takes its post down. An unreachable post (signed
-   * out, already gone) does not block the delete.
-   */
   const deleteDesign = async (id: string) => {
-    const design = designs.find((entry) => entry.id === id);
-    if (design?.communityPlanId && signedIn) {
-      try {
-        await deleteCommunityPlan(design.communityPlanId);
-        notifySetupsChanged();
-      } catch (thrown) {
-        setError(thrown instanceof Error ? thrown.message : "Taking the post down failed.");
-      }
-    }
     await removeDesign(id);
   };
 
@@ -426,9 +391,6 @@ export function LibraryPage() {
                 </option>
               ))}
               <option value="new">New collection…</option>
-              {showShared ? (
-                <option value="shared">Shared with me ({sharedCount ?? 0})</option>
-              ) : null}
               <option value="public">Community</option>
               <option value="saved">Saved ({savedIds.length})</option>
             </select>
@@ -510,16 +472,6 @@ export function LibraryPage() {
               <span className="whitespace-nowrap text-[12px] font-bold">New collection</span>
             </button>
 
-            {showShared ? (
-              <RailItem
-                icon={Users}
-                label="Shared with me"
-                count={sharedCount}
-                selected={library.view.kind === "shared"}
-                onClick={() => setLibraryView({ kind: "shared" })}
-              />
-            ) : null}
-
             <div className="mx-1 my-2 border-t-2 border-[#23262d] compact:mx-2 compact:my-0 compact:h-4 compact:border-l compact:border-t-0" />
             <RailItem
               icon={Factory}
@@ -539,9 +491,7 @@ export function LibraryPage() {
 
           {/* THE PAGE. */}
           <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-            {library.view.kind === "shared" ? (
-              <SharedWithMe />
-            ) : library.view.kind === "public" ? (
+            {library.view.kind === "public" ? (
               <SetupsGrid scope="network" presetQuery={library.view.search} />
             ) : library.view.kind === "saved" ? (
               <SetupsGrid scope="saved" />
@@ -565,7 +515,6 @@ export function LibraryPage() {
                     posted: Boolean(detailPost),
                     privatePost: detailPost ? !detailPost.isPublic : false,
                   },
-                  commentsPlanId: detailPost?.id,
                   primary: {
                     label: "Open",
                     onClick: () => {
@@ -578,47 +527,10 @@ export function LibraryPage() {
                       name: patch.name,
                       description: patch.description,
                     });
-                    if (detailPost) {
-                      try {
-                        await patchCommunityPlan(detailPost.id, {
-                          name: patch.name,
-                          description: patch.description,
-                          tags: patch.tags,
-                        });
-                        notifySetupsChanged();
-                      } catch (thrown) {
-                        setError(thrown instanceof Error ? thrown.message : "Saving the post failed.");
-                      }
-                    }
                   },
-                  editTags: Boolean(detailPost),
+                  editTags: false,
                   onPickIcon: () => setIconEditId(detailDesign.id),
                   keys: [
-                    ...(detailPost
-                      ? [
-                          {
-                            label: "Copy the share link",
-                            icon: "link" as const,
-                            onClick: () => void copyLink(detailDesign),
-                          },
-                          {
-                            label: detailPost.isPublic ? "Make it private" : "Make it public",
-                            icon: detailPost.isPublic ? ("private" as const) : ("public" as const),
-                            onClick: () => void setPostVisibility(detailDesign, !detailPost.isPublic),
-                          },
-                        ]
-                      : signedIn
-                        ? [
-                            {
-                              label: "Post as a public setup",
-                              icon: "post" as const,
-                              onClick: () => {
-                                setDetailId(undefined);
-                                void postDesign(detailDesign.id);
-                              },
-                            },
-                          ]
-                        : []),
                     {
                       label: "Delete this design",
                       icon: "delete" as const,
@@ -744,11 +656,7 @@ export function LibraryPage() {
                             }}
                             favorite={design.favorite === true}
                             onFavorite={() => void toggleFavorite(design.id)}
-                            onPost={
-                              !post && signedIn
-                                ? () => void postDesign(design.id)
-                                : undefined
-                            }
+                            onPost={undefined}
                             onCopyLink={post ? () => void copyLink(design) : undefined}
                             menuOpen={tileMenu?.designId === design.id}
                             onOpen={() => {
@@ -851,22 +759,7 @@ export function LibraryPage() {
                   void copyLink(menuDesign);
                 }}
               />
-              <MenuItem
-                label={menuPost.isPublic ? "Make private" : "Make public"}
-                onClick={() => {
-                  closeMenus();
-                  void setPostVisibility(menuDesign, !menuPost.isPublic);
-                }}
-              />
             </>
-          ) : signedIn ? (
-            <MenuItem
-              label="Post as a public setup"
-              onClick={() => {
-                closeMenus();
-                void postDesign(menuDesign.id);
-              }}
-            />
           ) : null}
           <ArmedMenuItem
             label="Delete"
@@ -891,9 +784,6 @@ export function LibraryPage() {
             const id = iconEditId;
             setIconEditId(undefined);
             void updateDesignIdentity(id, { icon });
-            if (detailPost) {
-              void patchCommunityPlan(detailPost.id, { icon }).then(notifySetupsChanged, () => undefined);
-            }
           }}
           onClear={
             detailDesign?.icon
@@ -901,9 +791,6 @@ export function LibraryPage() {
                   const id = iconEditId;
                   setIconEditId(undefined);
                   void updateDesignIdentity(id, { icon: null });
-                  if (detailPost) {
-                    void patchCommunityPlan(detailPost.id, { icon: null }).then(notifySetupsChanged, () => undefined);
-                  }
                 }
               : undefined
           }
@@ -1062,62 +949,8 @@ function sortDesignsBy(designs: DesignSummary[], sort: SortKey): DesignSummary[]
   return sorted;
 }
 
-/**
- * The signed-in account's posts by id, or undefined while signed out or
- * still loading. Read once per sign-in and again whenever a share lands or
- * a post is changed from here.
- */
-function useMyPosts(): { posts: Map<string, CommunityPlanSummary> | undefined; signedIn: boolean } {
-  const { user } = useCommunityUser();
-  const username = user?.username;
-  const [loaded, setLoaded] = useState<{
-    username: string;
-    posts: Map<string, CommunityPlanSummary>;
-  }>();
-  const [tick, setTick] = useState(0);
-
-  useEffect(() => {
-    const refresh = () => setTick((value) => value + 1);
-    window.addEventListener(SETUPS_CHANGED_EVENT, refresh);
-    return () => window.removeEventListener(SETUPS_CHANGED_EVENT, refresh);
-  }, []);
-
-  useEffect(() => {
-    if (!username) {
-      return;
-    }
-    let cancelled = false;
-    (async () => {
-      const found = new Map<string, CommunityPlanSummary>();
-      for (let page = 1; page <= POSTS_MAX_PAGES; page += 1) {
-        const response = await listCommunityPlans({
-          mine: true,
-          sort: "new",
-          page,
-          pageSize: POSTS_PAGE_SIZE,
-        });
-        for (const plan of response.plans) {
-          found.set(plan.id, plan);
-        }
-        if (response.plans.length < POSTS_PAGE_SIZE || found.size >= response.total) {
-          break;
-        }
-      }
-      if (!cancelled) {
-        setLoaded({ username, posts: found });
-      }
-    })().catch(() => {
-      // The marks fall back to "linked"; nothing else depends on this.
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [username, tick]);
-
-  return {
-    posts: loaded && loaded.username === username ? loaded.posts : undefined,
-    signedIn: Boolean(username),
-  };
+function useMyPosts(): { posts: Map<string, CommunityPlanSummary> | undefined } {
+  return { posts: undefined };
 }
 
 /* ------------------------------------------------------------------ */

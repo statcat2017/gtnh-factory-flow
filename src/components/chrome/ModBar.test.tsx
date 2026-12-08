@@ -6,7 +6,6 @@ import { useDesignStore } from "@/store/design-store";
 import { writeWorkspaceView } from "@/lib/workspace-view";
 import { OPEN_FEEDBACK_EVENT } from "./chrome-events";
 import { ModBar } from "./ModBar";
-import { useCommunityAuthStore } from "@/store/community-auth-store";
 import { openLibrary, readLibraryTabState } from "@/lib/library/library-tab";
 
 const viewport = vi.hoisted(() => ({ compact: false }));
@@ -37,7 +36,7 @@ beforeAll(() => {
 const noop = () => undefined;
 function renderBar(overrides: Partial<Parameters<typeof ModBar>[0]> = {}) {
   return render(
-    <ModBar onShare={noop} onScreenshot={noop} onSettings={noop} onChangelog={noop} onDevMenu={noop} unreadNotes={false} {...overrides} />,
+    <ModBar onScreenshot={noop} onSettings={noop} onChangelog={noop} onDevMenu={noop} unreadNotes={false} {...overrides} />,
   );
 }
 const shareLabels = () =>
@@ -55,14 +54,13 @@ beforeEach(() => {
   useFactoryStore.setState({ rateUnit: "second", powerDisplayUnit: "eu", undoHistory: [], redoHistory: [], isReadOnly: false });
   useDesignStore.setState({ designs: [], publicViews: [], activeDesignId: undefined });
   writeWorkspaceView({ averageMachineDraw: true });
-  useCommunityAuthStore.setState({ user: undefined, hasHydrated: true });
 });
 afterEach(() => cleanup());
 
 describe("the mod's top bar", () => {
   it("every key is in the Tab order and Enter or Space presses it", () => {
     renderBar();
-    for (const id of ["plans", "share", "account", "feedback", "settings", "help"]) {
+    for (const id of ["plans", "share", "feedback", "settings", "help"]) {
       expect(key(id).getAttribute("tabindex"), id).toBe("0");
     }
     key("plans").focus();
@@ -72,12 +70,12 @@ describe("the mod's top bar", () => {
     expect(readLibraryTabState().active).toBe(false);
   });
 
-  it("holds the account's keys only, in order: Plans, Share, the account, feedback, settings, help", () => {
+  it("holds its keys only, in order: Plans, Share, feedback, settings, help", () => {
     renderBar();
     const order = [...document.querySelectorAll("[data-mb]")].map((element) => element.getAttribute("data-mb"));
-    expect(order).toEqual(["plans", "share", "account", "feedback", "settings", "help"]);
+    expect(order).toEqual(["plans", "share", "feedback", "settings", "help"]);
     expect(key("plans").textContent).toBe("Plans");
-    expect(key("account").textContent).toBe("Sign in");
+    expect(key("share").textContent).toBe("Share");
   });
 
   it("Plans opens the library on My plans, stays open on any shelf, and shuts it from there", () => {
@@ -89,15 +87,6 @@ describe("the mod's top bar", () => {
     fireEvent.click(key("plans"));
     expect(readLibraryTabState().active).toBe(false);
     expect(key("plans").hasAttribute("data-open")).toBe(false);
-  });
-
-  it("the account key is the account's face once signed in, with a menu of the username and Sign out", () => {
-    useCommunityAuthStore.setState({ user: { username: "ann_smith" }, hasHydrated: true });
-    renderBar();
-    expect(key("account").textContent).toBe("AS");
-    fireEvent.click(key("account"));
-    const rows = [...document.querySelectorAll('[role="menu"] [role="menuitem"] .mm-label')].map((element) => element.textContent);
-    expect(rows).toEqual(["ann_smith", "Sign out"]);
   });
 
   const shareRows = () =>
@@ -112,7 +101,7 @@ describe("the mod's top bar", () => {
     });
   };
 
-  it("the Share key opens its menu in the mod's words: Save to library, the link, the code, the file, the game, a picture", async () => {
+  it("the Share key opens its menu in the mod's words: the link, the code, the file, the game, a picture", async () => {
     renderBar();
     await openShare();
     expect(shareRows()).toEqual([
@@ -121,20 +110,7 @@ describe("the mod's top bar", () => {
       "Export plan file",
       "Screenshot...",
       "Open in the game",
-      "Post a copy to Community...",
     ]);
-  });
-
-  it("a plan already posted offers Update in library and Post a new copy to Community, each opening the dialog for it", async () => {
-    const onShare = vi.fn();
-    useFactoryStore.setState({
-      project: { ...useFactoryStore.getState().project, metadata: { communityPlanId: "post-1" } },
-    });
-    renderBar({ onShare });
-    await openShare();
-    expect(shareRows().slice(-2)).toEqual(["Update in Community...", "Post a new copy to Community..."]);
-    fireEvent.click(shareRow("Post a new copy to Community..."));
-    expect(onShare).toHaveBeenCalledWith("new");
   });
 
   it("Open in the mod is greyed with a tip while no game answers", async () => {
@@ -254,7 +230,7 @@ describe("the mod's top bar", () => {
 
   it("every key carries a tip for the tip host", () => {
     renderBar();
-    for (const id of ["plans", "share", "account", "feedback", "settings", "help"]) {
+    for (const id of ["plans", "share", "feedback", "settings", "help"]) {
       expect(key(id).getAttribute("data-tip-id"), id).toBe(`bar|${id}`);
       expect(JSON.parse(key(id).getAttribute("data-tip")!).title.length).toBeGreaterThan(3);
     }
@@ -266,7 +242,7 @@ describe("the mod's top bar", () => {
  * strip is what the keys leave of it (each key's width by its dress), and the observer fires when a test says so.
  */
 describe("the top bar's one row", () => {
-  const LABEL_WIDTH: Record<string, number> = { plans: 42, share: 42, account: 49 };
+  const LABEL_WIDTH: Record<string, number> = { plans: 42, share: 42 };
   const GAP = 2;
   const PADDING = 8;
   let barWidth = 0;
@@ -321,25 +297,25 @@ describe("the top bar's one row", () => {
   const bar = () => document.querySelector<HTMLElement>("[data-mod-bar]")!;
   const fit = () => bar().getAttribute("data-fit");
   const isIcon = (id: string) => key(id).hasAttribute("data-icon");
-  // The roomy bar needs 207 of keys beside the tabs, the icon bar 128: with two full tabs and the + kept (260) the keys
-  // become icons below 467 and the gaps tighten below 266; they come back from 479 and 345.
-  const ICONS_BELOW = 467;
+  // The roomy bar needs 168 of keys beside the tabs, the icon bar 110: with two full tabs and the + kept (260) the keys
+  // become icons below 415 and the gaps tighten below 245; they come back from 428 and 258.
+  const ICONS_BELOW = 415;
 
-  it("keeps Plans, Share and Sign in as words while the tabs have room", () => {
+
+  it("keeps Plans and Share as words while the tabs have room", () => {
     renderBar();
     resize(900);
     expect(fit()).toBe("roomy");
     expect(key("plans").textContent).toBe("Plans");
     expect(key("share").textContent).toBe("Share");
-    expect(key("account").textContent).toBe("Sign in");
-    expect(isIcon("plans") || isIcon("share") || isIcon("account")).toBe(false);
+    expect(isIcon("plans") || isIcon("share")).toBe(false);
   });
 
-  it("Plans, Share and Sign in become small icon keys like feedback, settings and help, in the same places", () => {
+  it("Plans and Share become small icon keys like feedback, settings and help, in the same places", () => {
     renderBar();
     resize(ICONS_BELOW - 1);
     expect(fit()).toBe("icons");
-    for (const id of ["plans", "share", "account", "feedback", "settings", "help"]) {
+    for (const id of ["plans", "share", "feedback", "settings", "help"]) {
       expect(isIcon(id), id).toBe(true);
       expect(key(id).textContent, id).toBe("");
       expect(key(id).querySelector("svg"), id).not.toBeNull();
@@ -347,7 +323,6 @@ describe("the top bar's one row", () => {
     expect([...document.querySelectorAll("[data-mod-bar] > [data-mb]")].map((element) => element.getAttribute("data-mb"))).toEqual([
       "plans",
       "share",
-      "account",
       "feedback",
       "settings",
       "help",
@@ -359,11 +334,9 @@ describe("the top bar's one row", () => {
     resize(ICONS_BELOW - 1);
     expect(key("plans").getAttribute("aria-label")).toBe("Plans");
     expect(key("share").getAttribute("aria-label")).toBe("Share");
-    expect(key("account").getAttribute("aria-label")).toBe("Sign in");
     for (const [id, name] of [
       ["plans", "Plans"],
       ["share", "Share"],
-      ["account", "Sign in"],
     ]) {
       expect(JSON.parse(key(id).getAttribute("data-tip")!).title.startsWith(name), id).toBe(true);
     }
@@ -380,15 +353,13 @@ describe("the top bar's one row", () => {
       fireEvent.click(key("share"));
     });
     expect(shareLabels()).toContain("Copy plan link");
-    fireEvent.click(key("account"));
-    expect(key("account").getAttribute("aria-expanded")).toBe("true");
   });
 
   it("the gaps tighten after the icons, and the keys stay icons", () => {
     renderBar();
     resize(ICONS_BELOW - 1);
     expect(fit()).toBe("icons");
-    resize(250);
+    resize(240);
     expect(fit()).toBe("tight");
     resize(100);
     expect(fit()).toBe("tight");
@@ -422,15 +393,10 @@ describe("the top bar's one row", () => {
     expect(stretches).toEqual(["roomy", "icons", "tight", "icons", "roomy"]);
   });
 
-  it("starts again from the words when what the bar holds changes (signing in swaps Sign in for a face)", () => {
+  it("starts again from the words when what the bar holds changes", () => {
     renderBar();
     resize(ICONS_BELOW - 1);
     expect(fit()).toBe("icons");
-    act(() => useCommunityAuthStore.setState({ user: { username: "ann_smith" }, hasHydrated: true }));
-    // The face is 18 wide, 31 less than the word: the tabs have 260 again with the words.
-    expect(fit()).toBe("roomy");
-    expect(key("plans").textContent).toBe("Plans");
-    expect(key("account").textContent).toBe("AS");
   });
 
   it("a phone's bar keeps its words and its own give-way, and its two drawer keys", () => {
@@ -438,7 +404,7 @@ describe("the top bar's one row", () => {
     renderBar();
     resize(ICONS_BELOW - 1);
     expect(key("plans").textContent).toBe("Plans");
-    expect(key("account").textContent).toBe("Sign in");
+    expect(key("share").textContent).toBe("Share");
     expect(key("drawer-side")).not.toBeNull();
     expect(key("drawer-items")).not.toBeNull();
     expect(fit()).toBe("tight");

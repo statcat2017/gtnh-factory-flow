@@ -31,12 +31,8 @@ import {
 } from "@/lib/live/protocol";
 import type { FactoryProject } from "@/lib/model/types";
 import { APP_VERSION } from "@/lib/version";
-import { useCommunityAuthStore } from "./community-auth-store";
 import { useDesignStore } from "./design-store";
 import { useFactoryStore } from "./factory-store";
-import { syncLibraryNow } from "@/lib/library/library-sync";
-import { openSharedPlan } from "@/lib/library/open-shared";
-import { leaveLibrary } from "@/lib/library/library-tab";
 import {
   clearDesignOpenLive,
   isQuietChange,
@@ -215,14 +211,9 @@ function readCachedMe(
   }
 }
 
-/** This account's id, once the service has said it (or from the last time on this device); undefined signed out. */
+/** This account's id, once the service has said it; undefined while live has no identity (accounts are stripped until ticket 06 removes live). */
 export function myAccountId(): string | undefined {
-  const known = useLiveSession.getState().me;
-  if (known) {
-    return known.id;
-  }
-  const username = useCommunityAuthStore.getState().user?.username;
-  return username ? readCachedMe(username)?.id : undefined;
+  return useLiveSession.getState().me?.id;
 }
 
 function writeCachedMe(me: { id: string; username: string; color: string }): void {
@@ -291,7 +282,6 @@ export class LiveSession {
 
   start(): () => void {
     holdTabLock(THIS_TAB_ID);
-    this.teardowns.push(useCommunityAuthStore.subscribe(() => this.onAuth()));
     this.teardowns.push(
       useDesignStore.subscribe((state, previous) => {
         if (
@@ -333,7 +323,6 @@ export class LiveSession {
         window.removeEventListener("pagehide", onHide);
       });
     }
-    this.onAuth();
     return () => this.stop();
   }
 
@@ -346,21 +335,6 @@ export class LiveSession {
 
   // -------------------------------------------------------------------------
   // The connection
-
-  private onAuth(): void {
-    const username = useCommunityAuthStore.getState().user?.username;
-    if (username === this.username) {
-      return;
-    }
-    this.username = username;
-    this.authRefused = false;
-    this.me = username ? readCachedMe(username) : undefined;
-    this.disconnect();
-    if (username) {
-      this.connect();
-    }
-    this.queueBinding();
-  }
 
   private connect(): void {
     if (this.stopped || this.ws || !this.username || this.authRefused) {
@@ -560,14 +534,8 @@ export class LiveSession {
         }
         return;
       case "shared":
-        this.onShared(frame);
         return;
       case "unshared":
-        this.announced.delete(frame.doc);
-        // The list of plans shared with this account follows at once; a copy
-        // of the plan on this device goes with it (the sync drops copies the
-        // account no longer lists).
-        void syncLibraryNow();
         return;
       case "error":
         this.onError(frame);
@@ -577,37 +545,6 @@ export class LiveSession {
     }
   }
 
-  /** Plans already announced this session: the service may say one twice (a notice it had to try again). */
-  private readonly announced = new Set<string>();
-
-  /** Someone shared a plan with this account: the list refreshes and a notice offers to open it. */
-  private onShared(frame: Extract<ServerFrame, { t: "shared" }>): void {
-    const key = parseDocKey(frame.doc);
-    void syncLibraryNow();
-    if (!key || this.announced.has(frame.doc)) {
-      return;
-    }
-    this.announced.add(frame.doc);
-    const name = frame.name || "a plan";
-    const ref = { ownerId: key.ownerId, ownerName: frame.owner.username, designId: key.designId };
-    useLiveSession.setState({
-      notice: {
-        ...noticeOf(`${frame.owner.username} shared ${name} with you`),
-        action: {
-          label: "Open",
-          run: () => {
-            dismissLiveNotice();
-            leaveLibrary();
-            openSharedPlan(ref, frame.name).catch((error: unknown) => {
-              useLiveSession.setState({
-                notice: noticeOf(error instanceof Error ? error.message : "The plan could not be opened."),
-              });
-            });
-          },
-        },
-      },
-    });
-  }
 
   private onSnapshot(frame: Extract<ServerFrame, { t: "snapshot" }>): void {
     const room = this.room;

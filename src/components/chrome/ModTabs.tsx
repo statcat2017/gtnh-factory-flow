@@ -28,9 +28,7 @@ import {
   type TabBox,
 } from "./tab-reorder";
 import { ChromeMenu, chromeAnchorOf, MENU_ANCHOR_ATTR, type ChromeAnchor, type MenuEntry } from "./ChromeMenu";
-import { libraryRows } from "./library-rows";
 import { copyPlanCode } from "./share-actions";
-import type { ShareMode } from "@/components/community/SharePlanDialog";
 import { isLiveConfigured } from "@/lib/live/live-config";
 import { ChecklistIcon } from "./pixel-icons";
 
@@ -38,8 +36,6 @@ import { ChecklistIcon } from "./pixel-icons";
 export interface ModTabsActions {
   /** "Paste plan": the paste dialog. */
   onPaste: () => void;
-  /** The library dialog for the plan open now: Save to library, Update in library, Save as new post. */
-  onShare: (mode?: ShareMode) => void;
 }
 
 /** A plan tab in hand (or settling after it): how far it has moved, and where every tab sits for the new order. */
@@ -71,7 +67,7 @@ type TabMenu =
   | { kind: "delete"; anchor: ChromeAnchor; id: string; name: string };
 
 /** The plan tabs of the top bar (the mod's PlanTabs): one per open plan, then "+". */
-export function ModTabs({ onPaste, onShare }: ModTabsActions) {
+export function ModTabs({ onPaste }: ModTabsActions) {
   const allDesigns = useDesignStore((state) => state.designs);
   const publicViews = useDesignStore((state) => state.publicViews);
   const publicView = useDesignStore((state) => state.publicView);
@@ -84,7 +80,6 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
   const removeDesign = useDesignStore((state) => state.removeDesign);
   const reorderDesigns = useDesignStore((state) => state.reorderDesigns);
   const designs = openDesigns(allDesigns);
-  const linkedPostId = useFactoryStore((state) => state.project.metadata?.communityPlanId);
   const solving = useSolvingBooks();
 
   const [menu, setMenu] = useState<TabMenu>();
@@ -364,16 +359,6 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
     const rows: MenuEntry[] = [
       { label: "Rename", onSelect: () => setRenaming(m.id) },
       { label: "Copy plan code", detail: "to paste or share", onSelect: () => void copyCode(m.id) },
-      ...libraryRows(
-        Boolean(m.id === activeDesignId ? linkedPostId : designs.find((design) => design.id === m.id)?.communityPlanId),
-        (mode) => {
-          void (async () => {
-            if (m.id !== activeDesignId) await activate(m.id);
-            onShare(mode);
-          })();
-        },
-        { taskBoard: Boolean(designs.find((design) => design.id === m.id)?.taskBoard) },
-      ),
     ];
     if (canClose) {
       rows.push(

@@ -1,5 +1,10 @@
 # Community plan hub
 
+> Historical: this document describes the pre-strip community hub (accounts, posts, votes,
+> comments, library sync). Accounts, cloud library sync and authenticated writes have been
+> removed from this fork; plans are local. Community reading goes with the next strip.
+> Kept for reference until then.
+
 The community hub lets players share factory plans, browse and preview what
 others built, vote, and open any shared plan directly in the editor.
 

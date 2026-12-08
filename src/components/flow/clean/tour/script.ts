@@ -790,7 +790,7 @@ const inviteStep: Step = {
   id: "invite",
   actions: [closeMenus, A.wait(300)],
   note: {
-    text: "Sign in and your plans save as you edit, on any computer and in the game. *Share* invites someone to build the plan with you, live.",
+    text: "Your plans save as you edit, on any computer and in the game. *Share* invites someone to build the plan with you, live.",
     at: shareKey,
   },
 };

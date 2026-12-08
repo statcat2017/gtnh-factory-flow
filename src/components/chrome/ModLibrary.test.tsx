@@ -7,10 +7,6 @@ import { openLibrary, readLibraryTabState } from "@/lib/library/library-tab";
 import { useDesignStore } from "@/store/design-store";
 
 vi.mock("@/lib/compact-view", () => ({ isCompactViewport: () => false }));
-const auth = vi.hoisted(() => ({ user: undefined as undefined | { username: string } }));
-vi.mock("@/components/community/auth", () => ({
-  useCommunityUser: () => ({ user: auth.user, isLoading: false, setUser: vi.fn(), signOut: vi.fn() }),
-}));
 vi.mock("@/components/library/SetupsGrid", () => ({
   SETUP_SORTS: [
     { value: "top", label: "Top voted" },
@@ -47,7 +43,6 @@ beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   resetLastOpenForTests();
-  auth.user = undefined;
   for (const fn of Object.values(actions)) fn.mockClear();
   useDesignStore.setState({
     designs: [
@@ -121,7 +116,6 @@ describe("the library", () => {
       "Open",
       "Rename",
       "Copy plan codeto paste or share",
-      "Post a copy to Community...for other players",
       "Delete plan",
     ]);
     fireEvent.click(screen.getByText("Delete plan"));
@@ -138,12 +132,5 @@ describe("the library", () => {
     expect(document.querySelector(".ml-drop")?.textContent).toBe("Top voted");
     expect([...document.querySelectorAll(".ml-drop")].map((key) => key.textContent)).toEqual(["Top voted", "Any tier"]);
     expect([...document.querySelectorAll(".ml-tab")].at(-1)?.textContent).toBe("COMMUNITY7");
-  });
-
-  it("a signed-in player sees a line saying who they are, and nothing to press", () => {
-    auth.user = { username: "arodoid" };
-    render(<ModLibrary />);
-    expect(document.querySelector("[data-signed-in-as]")?.textContent).toBe("Signed in as arodoid");
-    expect(document.querySelector(".ml-account")).toBeNull();
   });
 });

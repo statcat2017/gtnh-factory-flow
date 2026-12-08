@@ -141,7 +141,6 @@ import {
 import { PlanConversionNotice } from "./PlanConversionNotice";
 import { dropFilesOnPlanBoard } from "@/lib/import-export/open-plan-file";
 import { getStorageRoles } from "@/lib/model/storage-role";
-import { useBlueprintStore } from "@/store/blueprint-store";
 import {
   playBoardSound,
 } from "@/lib/board-sounds";
@@ -2048,7 +2047,6 @@ export function FactoryFlow() {
   const pasteBoardItems = useFactoryStore((state) => state.pasteBoardItems);
   // Blueprint overwrite picker mode: a shelf row is waiting for the user to
   // click a pocket (banner up top, pockets ringed).
-  const overwritePicking = useBlueprintStore((state) => state.overwritePicking);
   const wrapSelectionInBoard = useFactoryStore((state) => state.wrapSelectionInBoard);
   const combineNodesIntoMachine = useFactoryStore((state) => state.combineNodesIntoMachine);
   const expandPocket = useFactoryStore((state) => state.expandPocket);
@@ -6488,7 +6486,6 @@ export function FactoryFlow() {
         boardMotion.moveMotion ? "factory-flow-board--move-motion" : "",
         boardMotion.valueMotion ? "factory-flow-board--value-motion" : "",
         // Blueprint overwrite picking rings the pocket cards (globals.css).
-        overwritePicking ? "factory-flow-board--blueprint-picking" : "",
         // A board's chrome must occlude the wires crossing it while its floor
         // stays under them, which needs node and edge depths compared across
         // the two layers (see globals.css).
@@ -6775,25 +6772,7 @@ export function FactoryFlow() {
           </button>
         </div>
       ) : null}
-      {overwritePicking ? (
-        <div
-          className={[
-            "pointer-events-none absolute left-1/2 z-40 flex max-w-[calc(100*var(--ui-vw)-24px)] -translate-x-1/2 items-center gap-2 border-2 border-amber-500 bg-[#2a1e07]/95 px-3 py-1.5 font-mono text-[12px] text-amber-200 shadow-[4px_4px_0_rgba(0,0,0,0.45)]",
-            // An instruction, so on a phone it sits at the bottom with the other
-            // actions, above the compact bar if both are up.
-            actionBarPosition(isCompact, false),
-          ].join(" ")}
-        >
-          {overwritePicking.create ? (
-            <>Pick a pocket on the board. It lands on your shelf. Esc cancels.</>
-          ) : (
-            <>
-              Pick a pocket on the board. It becomes &ldquo;{overwritePicking.name}&rdquo;. Esc
-              cancels.
-            </>
-          )}
-        </div>
-      ) : null}
+
       <SelectionActionsBar
         selectionCount={selectedNodeIds.length}
         canWrap={selectionCanWrap}

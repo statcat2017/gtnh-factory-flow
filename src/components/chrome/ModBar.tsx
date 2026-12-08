@@ -17,22 +17,17 @@ import { isEditableKeyboardTarget } from "@/components/flow/keyboard";
 import { downloadPlanFile } from "@/lib/import-export/open-plan-file";
 import { PastePlanDialog } from "@/components/export/PastePlanDialog";
 import { BarKey, useBarFit, useTopBarFit } from "./bar-parts";
-import { AccountKey } from "./AccountKey";
 import { ChromeMenu, chromeAnchorOf, type ChromeAnchor, type MenuEntry } from "./ChromeMenu";
 import { knock, OPEN_FEEDBACK_EVENT, OPEN_TOUR_EVENT, OPEN_CONTROLS_EVENT } from "./chrome-events";
 import { ModTabs } from "./ModTabs";
 import { TOP_BAR_STEPS } from "./top-bar-fold";
-import { libraryRows } from "./library-rows";
 import { copyPlanCode, copyPlanLink, openInModRow, useModReach } from "./share-actions";
-import type { ShareMode } from "@/components/community/SharePlanDialog";
 import { PixelIcon } from "./pixel-icons";
 import { ControlsList } from "./ControlsList";
 import { HelpLinks } from "./help-links";
 import { isLiveConfigured } from "@/lib/live/live-config";
-import { useCommunityAuthStore } from "@/store/community-auth-store";
 import { useLiveSession } from "@/store/live-session";
 import { closeFeedback, useFeedbackOpen } from "@/components/flow/clean/feedback/feedback-store";
-import { PlanShareDialog } from "@/components/live/PlanShareDialog";
 import { initialsOf, inkOn } from "@/components/live/LiveFaces";
 
 /** Live plans (sharing, presence, task boards): none of it shows without NEXT_PUBLIC_LIVE_URL. */
@@ -62,8 +57,6 @@ function useHistoryShortcuts() {
 }
 
 export interface ModBarProps {
-  /** Opens the library dialog: a new post, an update of the plan's own post, or another post of it. */
-  onShare: (mode?: ShareMode) => void;
   /** Opens the screenshot panel. */
   onScreenshot: () => void;
   /** Opens the settings box. */
@@ -84,7 +77,7 @@ export interface ModBarProps {
  * are flat like the tabs and + (chrome.css), the picture keys and the face bare until hovered. What edits or views the board (Non-recipe, undo and redo, Arrange, Fit,
  * the rate unit, EU/t, Avg) is the board's own toolbar (BoardToolbar), along the top of the board.
  */
-export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMenu, unreadNotes }: ModBarProps) {
+export function ModBar({ onScreenshot, onSettings, onChangelog, onDevMenu, unreadNotes }: ModBarProps) {
   useHistoryShortcuts();
   useEffect(() => ensureInteractionHost(), []);
   const barRef = useRef<HTMLElement | null>(null);
@@ -103,18 +96,14 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
   const itemsOpen = workspace.leftPanelOpen && !bothOpen;
   const sideOpen = workspace.rightPanelOpen && !bothOpen;
   const library = useLibraryTab();
-  const isReadOnly = useFactoryStore((state) => state.isReadOnly);
   const feedbackOpen = useFeedbackOpen();
   const [menu, setMenu] = useState<{ kind: "share" | "help"; anchor: ChromeAnchor }>();
   const [pasting, setPasting] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(false);
-  const [inviting, setInviting] = useState(false);
-  const signedIn = useCommunityAuthStore((state) => Boolean(state.user));
-  const username = useCommunityAuthStore((state) => state.user?.username ?? "");
   const faces = useLiveSession((state) => (state.status === "off" ? 0 : state.present.length));
-  // One row, nothing in a menu: short of room the tabs give way, then Plans, Share and Sign in become icon keys, then the
+  // One row, nothing in a menu: short of room the tabs give way, then Plans and Share become icon keys, then the
   // gaps tighten (top-bar-fold.ts). A phone keeps its words and wraps (chrome.css), with its own give-way (useBarFit).
-  const step = useTopBarFit(barRef, { enabled: !compact, layoutKey: `${username}|${faces}` });
+  const step = useTopBarFit(barRef, { enabled: !compact, layoutKey: String(faces) });
   const fit = compact ? phoneFit : TOP_BAR_STEPS[step];
   const tight = compact ? phoneFit !== "roomy" : step === 2;
   const pictures = !compact && step >= 1;
@@ -141,34 +130,17 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
     return () => window.removeEventListener(OPEN_CONTROLS_EVENT, open);
   }, []);
 
-  const linkedPost = useFactoryStore((state) => state.project.metadata?.communityPlanId);
   const plan = () => useFactoryStore.getState().project;
-  const isTaskBoardPlan = useFactoryStore((state) => state.project.primaryView === "tasks");
   // Whether a game with the mod is listening, asked each time the menu opens.
   const modReach = useModReach(menu?.kind === "share");
 
-  // The mod's Share menu has the same rows, in the same words. Labels only. People first, then the copies; a copy
-  // posted to Community is the last row (never for a task board).
+  // The mod's Share menu has the same rows, in the same words. Labels only.
   const shareEntries: MenuEntry[] = [
-    ...(LIVE
-      ? [
-          {
-            label: "Invite people...",
-            disabled: !signedIn,
-            tip: signedIn ? undefined : "Sign in to invite people",
-            onSelect: () => setInviting(true),
-          } satisfies MenuEntry,
-        ]
-      : []),
-    { label: "Copy plan link", ruleAbove: LIVE, onSelect: () => void copyPlanLink(plan()) },
+    { label: "Copy plan link", onSelect: () => void copyPlanLink(plan()) },
     { label: "Copy plan code", onSelect: () => void copyPlanCode(plan()) },
     { label: "Export plan file", onSelect: () => downloadPlanFile(plan()) },
     { label: "Screenshot...", onSelect: onScreenshot },
     openInModRow(modReach, plan),
-    ...libraryRows(Boolean(linkedPost), onShare, { disabled: isReadOnly, taskBoard: isTaskBoardPlan }).map(({ detail, ...row }, index) => {
-      void detail;
-      return index === 0 ? { ...row, ruleAbove: true } : row;
-    }),
   ];
 
   const openMenuFrom = (kind: "share" | "help", event: MouseEvent<HTMLElement>) => {
@@ -179,7 +151,7 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
   return (
     <>
       <header ref={barRef} className="mb" data-mod-bar="" data-fit={fit} data-help-anchor="plan-actions">
-      <ModTabs onPaste={() => setPasting(true)} onShare={onShare} />
+      <ModTabs onPaste={() => setPasting(true)} />
       {LIVE ? <LivePresence tight={tight} /> : null}
       {compact ? (
         <>
@@ -230,7 +202,6 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
       >
         {pictures ? <PixelIcon name="share" /> : undefined}
       </BarKey>
-      <AccountKey pictures={pictures} />
       <BarKey
         id="feedback"
         gap
@@ -289,7 +260,6 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
       </header>
       {/* Outside the bar: its stacking context (z 30) would put the box under the side columns and drawers. */}
       {pasting ? <PastePlanDialog onClose={() => setPasting(false)} /> : null}
-      {inviting ? <PlanShareDialog onClose={() => setInviting(false)} /> : null}
     </>
   );
 }
