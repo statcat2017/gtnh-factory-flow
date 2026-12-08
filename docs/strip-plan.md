@@ -172,33 +172,36 @@ conditionals that the hub/live strips also touch.
 
 ## Sequence
 
-Front-load the server features that only the hub and live use, so auth has no consumers
-left when it goes. Each step is one PR, deletes the tests that pin the removed feature,
-and keeps CI green (typecheck, full Vitest, icon screenshots).
+The order follows the tracker's blocking edges: 04 → 05 → 06 → 07. Auth goes first, so
+the hub and live strips do not have to delete authenticated actions one by one; between
+04 and 05/06 those actions (publish, vote, comment, members) are already gone, while the
+core board loop is untouched. Nothing is publicly deployed during the strip, and each PR
+deletes the tests for the feature it removes and keeps CI green.
 
-1. **Ticket 05, community hub.** Remove the Community shelf, hub routes, blueprints,
-   images, OG embeds and `?plan=` handling, plus `resources?sort=popular`. Keep the local
-   Plans shelf, `#p=` sharing and file import/export. Auth routes stay but lose their
-   callers. Make feedback inert (503 when unconfigured).
-2. **Ticket 06, live co-editing.** Delete `src/live/**`, live client/stores/UI, presence,
-   task board and the game channel. Simplify `library-sync` (still present, now never
-   live-gated). Share buttons drop to the plan-code flow.
-3. **Ticket 04, accounts and library sync.** Delete auth routes, session, community server
-   libs, `api/library/**`, `cloud-plans`, `library-sync`, membership/shared-with-me and
-   Supabase env. Migrate any `cloud`-flagged persisted design to a plain local design.
-   Delete the Supabase schema and `docs/COMMUNITY.md`/`docs/live*.md` or mark them
-   historical.
+1. **Ticket 04, accounts and library sync.** Remove the sign-in UI, auth routes, HMAC
+   session, auth store and account search, plus every action that needs identity:
+   publish/update, votes, comments, blueprint writes, cloud library sync, membership,
+   shared-with-me and `api/library/**`. Trim `community.ts`/`blueprints.ts` to what the
+   read-only hub shell still needs. Migrate any `cloud`-flagged persisted design to a
+   plain local design. Supabase env stops being required for anything user-reachable.
+2. **Ticket 05, community hub.** Remove the read-only hub shell, hub routes, blueprints,
+   images, previews, OG embeds, `?plan=` handling, sitemap entries and
+   `resources?sort=popular`. Keep the local Plans shelf, `#p=` sharing and file
+   import/export. Make feedback inert (503 when unconfigured) or delete it here.
+3. **Ticket 06, live co-editing.** Delete `src/live/**`, the live client/stores/UI,
+   presence, task board and the game channel. Share buttons drop to the plan-code flow;
+   the library is already local-only after step 1.
 4. **Ticket 07, share links.** Decide the blob-store implementation for short share
-   links, keeping `#p=` as the fallback. Additive, so it can land before or after step 5.
+   links, keeping `#p=` as the fallback. Additive.
 5. **Pool removal PR.** Remove the Pool worksheet and expansion, keep the converter.
    Smaller after steps 1–3 because the conditionals shrink.
 6. **Cleanup PR.** Pare down `LibraryPage`, `ModBar`, `DesignTabs` and drawer code of dead
    branches; drop unused env from `.env.example`; delete Umami; trim README/AGENTS
    references (including the "three modes" claim); update docs.
 
-Ticket 03 (our deploy infra) runs in parallel with step 1 because it depends only on
-ticket 01. Tickets 08–14 (datasets, runner, parity, bugs, readiness, launch) stay as
-sequenced in the tracker.
+Ticket 03 (our deploy infra) runs in parallel with step 1; it needs the domain and
+server credentials from the operators. Tickets 08–14 (datasets, runner, parity, bugs,
+readiness, launch) stay as sequenced in the tracker.
 
 ## Open risks
 
