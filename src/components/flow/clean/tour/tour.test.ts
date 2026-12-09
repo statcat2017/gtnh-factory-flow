@@ -4,6 +4,17 @@ import { parseLines, parseSpans, plainText } from "./markup";
 import { overlap, placeNote } from "./placement";
 import { STEPS } from "./script";
 
+// The tour speaks for the shipped app: no step may promise a removed
+// feature. Pins the strip's copy where the shelf and Share menu changed.
+it("no step promises the community shelf, shared shelves or sign-in", () => {
+  const notes = STEPS.map((step) => step.note?.text ?? "");
+  for (const note of notes) {
+    expect(note).not.toMatch(/shared with you/i);
+    expect(note).not.toMatch(/Sign in/i);
+  }
+  expect(notes.some((note) => note.includes("*Plans* has all your plans, kept in this browser."))).toBe(true);
+});
+
 describe("tour markup", () => {
   it("makes words between asterisks gold and {b:} {o:} the resource inks", () => {
     expect(parseSpans("A *gold* word, {b:Blue} and {o:Orange}.")).toEqual([

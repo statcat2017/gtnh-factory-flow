@@ -798,7 +798,7 @@ const inviteStep: Step = {
 const plansStep: Step = {
   id: "plans",
   actions: [closeMenus, A.click(plansKey, { label: "Plans" }), A.wait(1000)],
-  note: { text: "*Plans* has all your plans, and the ones people shared with you.", at: plansKey },
+  note: { text: "*Plans* has all your plans, kept in this browser.", at: plansKey },
 };
 
 const noticeOpen: Target = textOf("button", /^Open$/, css("[data-live-notice]"));

@@ -250,12 +250,6 @@
   bottom: 5px;
   color: var(--mc-muted);
 }
-.ml-posted {
-  position: absolute;
-  right: 6px;
-  bottom: 5px;
-  color: #9fd9e6;
-}
 .ml-rename {
   position: absolute;
   left: 34px;

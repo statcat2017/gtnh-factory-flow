@@ -28,7 +28,7 @@ export async function GET(
         sortParam === "made" ||
         sortParam === "uses"
           ? sortParam
-          : undefined, // a stale "popular" falls back to the honest best match
+          : undefined, // an unknown sort name answers the best match
       source: sourceParam === "plants" || sourceParam === "bees" ? sourceParam : undefined,
     });
     return NextResponse.json(result, {

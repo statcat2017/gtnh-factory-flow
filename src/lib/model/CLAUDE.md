@@ -61,6 +61,8 @@ Types, Zod schemas, resource keys, recipe rules, and the load funnel
   `paperForBoardId`). `flattenBoards` surfaces members where their frames stood.
 - `machine-list.ts` (`buildMachineList`): one row per card. Build counts the card's
   `machineCount`; Solve / Pool sum its sections' required machines, fractions kept.
+  Peak bills what is built (a Pin overrides the requirement, even a starving one);
+  average bills what the plan actually runs.
 
 ## The load funnel (project-normalize.ts)
 

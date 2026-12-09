@@ -341,7 +341,7 @@ export function WelcomeBackdrop({ icons }: { icons: string[] }) {
       }
     };
 
-    // The sprites arrive whenever the popular list does; until then the
+    // The sprites arrive with the items list; until then the
     // field runs on its own.
     const loadSprites = (paths: string[]) => {
       const loaded: Sprite[] = [];

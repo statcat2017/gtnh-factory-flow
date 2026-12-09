@@ -26,7 +26,6 @@ describe("task links", () => {
     expect(designForPlan(designs, docKey(OTHER, "55555555-5555-4555-8555-555555555555"), undefined)).toBeUndefined();
   });
 
-
   it("reads links, then the older same-plan card ids, each card once", () => {
     const task = {
       id: "t",

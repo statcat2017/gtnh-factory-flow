@@ -183,7 +183,7 @@ export function ModBar({ onScreenshot, onSettings, onChangelog, onDevMenu, unrea
         ariaLabel="Plans"
         width={pictures ? undefined : 42}
         open={library.active}
-        tip="Plans: your plans, the ones shared with you, and Community"
+        tip="Plans: every plan this browser keeps"
         // Opens the library on My plans, and shuts it again; its shelves are along its top.
         onClick={() => (library.active ? leaveLibrary() : openLibrary({ kind: "all" }))}
       >
@@ -195,7 +195,7 @@ export function ModBar({ onScreenshot, onSettings, onChangelog, onDevMenu, unrea
         icon={pictures}
         ariaLabel="Share"
         width={pictures ? undefined : 42}
-        tip="Share this plan: invite people to edit it with you, or send a copy"
+        tip="Share this plan: a link, a code or a file to hand over"
         open={menu?.kind === "share"}
         onClick={(event) => openMenuFrom("share", event)}
         menuAnchor

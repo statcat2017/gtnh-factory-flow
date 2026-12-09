@@ -11,6 +11,7 @@ import { agoText, lastOpenOf } from "@/lib/library/last-open";
 import { leaveLibrary, setLibraryView, useLibraryTab } from "@/lib/library/library-tab";
 import { leaveWelcomeTab } from "@/lib/welcome/welcome-tab";
 import { playBoardSound } from "@/lib/board-sounds";
+import { activateOnKey } from "@/lib/hooks/button-keys";
 import { ChromeMenu, chromeAnchorOf, MENU_ANCHOR_ATTR, type ChromeAnchor, type MenuEntry } from "./ChromeMenu";
 import { LayoutGrid } from "lucide-react";
 import type { EntryIcon } from "@/lib/model/types";
@@ -283,8 +284,7 @@ function PlanTile({
       onClick={() => !renaming && onOpen()}
       onContextMenu={(event) => {
         event.preventDefault();
-        const rect = event.currentTarget.getBoundingClientRect();
-        onMenu({ left: rect.left + 8, top: rect.top, bottom: rect.top + 20 });
+        onMenu(optionsAnchor(event.currentTarget));
       }}
       {...tipAttrs({
         id: `lib|plan:${design.id}`,
@@ -305,13 +305,7 @@ function PlanTile({
           event.stopPropagation();
           onMenu(optionsAnchor(event.currentTarget));
         }}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" && event.key !== " ") {
-            return;
-          }
-          event.preventDefault();
-          onMenu(optionsAnchor(event.currentTarget));
-        }}
+        onKeyDown={activateOnKey}
         {...tipAttrs({ id: `lib|plan:${design.id}|more`, title: "Plan options" })}
       >
         ...
@@ -398,7 +392,7 @@ export function Face({ icon, size }: { icon: EntryIcon | undefined; size: number
   );
 }
 
-/** Where the tile's options menu hangs: just under the key that opened it. */
+/** Where the tile's options menu hangs: just under the control that opened it. */
 function optionsAnchor(element: Element): ChromeAnchor {
   const rect = element.getBoundingClientRect();
   return { left: rect.left + 8, top: rect.top, bottom: rect.top + 20 };
