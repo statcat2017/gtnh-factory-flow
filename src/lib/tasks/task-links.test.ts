@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { docKey } from "@/lib/live/protocol";
 import {
   designForPlan,
   itemLink,
@@ -12,6 +13,20 @@ const ME = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
 
 describe("task links", () => {
+  it("resolves an account-era doc-key link to the plan this device keeps, with no identity", () => {
+    // Accounts are stripped: the owner half of an old link is stale, but the design
+    // id names the local copy. The link must still open it.
+    const designs = [
+      { id: "33333333-3333-4333-8333-333333333333", name: "Local copy" },
+      { id: "44444444-4444-4444-8444-444444444444", name: "Other copy" },
+    ];
+    const mine = designs[0]!.id;
+    expect(designForPlan(designs, docKey(OTHER, mine), undefined)).toBe(designs[0]);
+    expect(designForPlan(designs, docKey(OTHER, designs[1]!.id), undefined)).toBe(designs[1]);
+    expect(designForPlan(designs, docKey(OTHER, "55555555-5555-4555-8555-555555555555"), undefined)).toBeUndefined();
+  });
+
+
   it("reads links, then the older same-plan card ids, each card once", () => {
     const task = {
       id: "t",
