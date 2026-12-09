@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# After every release, public/datasets must point at the shared volume:
-# the next release directory starts empty. Run by activate after unpacking.
+# After unpacking a release: public/datasets must point at the shared volume
+# (the next release dir starts empty, and datasets stay out of git).
 set -eu
 DEPLOY_PATH="${DEPLOY_PATH:-/opt/gtnh-app}"
 for dir in "${DEPLOY_PATH}/releases"/*/; do
