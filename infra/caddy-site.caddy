@@ -1,0 +1,9 @@
+# One-time install (infra/server-setup.sh): appends this block to
+# /etc/caddy/Caddyfile. HTTPS is automatic once gtnh.statcat.co.uk resolves.
+gtnh.statcat.co.uk {
+	reverse_proxy 127.0.0.1:3003 {
+		header_up Host {host}
+		header_up X-Forwarded-Host {host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}
