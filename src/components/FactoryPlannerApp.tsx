@@ -682,5 +682,3 @@ function scheduleIdleWork(callback: () => void, timeout: number) {
   const timeoutId = globalThis.setTimeout(callback, 0);
   return () => globalThis.clearTimeout(timeoutId);
 }
-
-

@@ -116,7 +116,12 @@ function MyPlans({ query }: { query: string }) {
   const switchToDesign = useDesignStore((state) => state.switchToDesign);
   const renameDesign = useDesignStore((state) => state.renameDesign);
   const removeDesign = useDesignStore((state) => state.removeDesign);
-  const [menu, setMenu] = useState<{ kind: "tile" | "delete"; id: string; name: string; anchor: ChromeAnchor }>();
+  const copyDesign = useDesignStore((state) => state.copyDesign);
+  const toggleFavorite = useDesignStore((state) => state.toggleFavorite);
+  const moveDesignToFolder = useDesignStore((state) => state.moveDesignToFolder);
+  const createFolder = useDesignStore((state) => state.createFolder);
+  const folders = useDesignStore((state) => state.folders);
+  const [menu, setMenu] = useState<{ kind: "tile" | "delete" | "move"; id: string; name: string; anchor: ChromeAnchor }>();
   const [renaming, setRenaming] = useState<string>();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -155,9 +160,39 @@ function MyPlans({ query }: { query: string }) {
         { label: "Keep it", onSelect: () => undefined },
       ];
     }
+    // Options live on a visible key so touch reaches them; the context menu
+    // opens the same rows.
+    if (m.kind === "move") {
+      const design = allDesigns.find((entry) => entry.id === m.id);
+      return [
+        { label: "No folder", current: design?.folderId === undefined, onSelect: () => void moveDesignToFolder(m.id, undefined) },
+        ...folders.map((folder) => ({
+          label: folder.name,
+          current: design?.folderId === folder.id,
+          onSelect: () => void moveDesignToFolder(m.id, folder.id),
+        })),
+        {
+          label: "New folder...",
+          onSelect: () => {
+            const name = window.prompt("Name the folder");
+            if (!name) {
+              return;
+            }
+            void (async () => {
+              const folder = await createFolder(name);
+              await moveDesignToFolder(m.id, folder.id);
+            })();
+          },
+        },
+      ];
+    }
+    const design = allDesigns.find((entry) => entry.id === m.id);
     return [
       { label: "Open", onSelect: () => void open(m.id) },
       { label: "Rename", onSelect: () => setRenaming(m.id) },
+      { label: "Duplicate", detail: "a copy in My plans", onSelect: () => void copyDesign(m.id) },
+      { label: design?.favorite ? "Unfavourite" : "Favourite", onSelect: () => void toggleFavorite(m.id) },
+      { label: "Move to folder...", onSelect: () => setMenu({ kind: "move", id: m.id, name: m.name, anchor: m.anchor }) },
       { label: "Copy plan code", detail: "to paste or share", onSelect: () => void copyCode(m.id) },
       {
         label: "Delete plan",
@@ -244,6 +279,7 @@ function PlanTile({
       role="button"
       data-tasks={design.taskBoard ? "" : undefined}
       data-showing={showing ? "" : undefined}
+      data-fav={design.favorite ? "" : undefined}
       onClick={() => !renaming && onOpen()}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -260,6 +296,26 @@ function PlanTile({
         ],
       })}
     >
+      <span
+        role="button"
+        tabIndex={0}
+        className="ml-tile-more"
+        aria-label={`Plan options for ${design.name}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          onMenu(optionsAnchor(event.currentTarget));
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" && event.key !== " ") {
+            return;
+          }
+          event.preventDefault();
+          onMenu(optionsAnchor(event.currentTarget));
+        }}
+        {...tipAttrs({ id: `lib|plan:${design.id}|more`, title: "Plan options" })}
+      >
+        ...
+      </span>
       <span className="ml-face">
         {drawable ? <Face icon={design.icon} size={24} /> : <span className="ml-noface" />}
       </span>
@@ -268,13 +324,13 @@ function PlanTile({
         <TileRename initial={design.name} onDone={onRename} />
       ) : (
         <span className="ml-name">
+          {design.favorite ? <span className="ml-fav" aria-hidden>★</span> : null}
           {design.taskBoard ? <ChecklistIcon className="ml-tasks" /> : null}
           {design.name}
         </span>
       )}
       {size ? <span className="ml-size">{size}</span> : null}
       <span className="ml-when">last open {when}</span>
-      {design.communityPlanId ? <span className="ml-posted">posted</span> : null}
     </div>
   );
 }
@@ -340,4 +396,10 @@ export function Face({ icon, size }: { icon: EntryIcon | undefined; size: number
       )}
     </span>
   );
+}
+
+/** Where the tile's options menu hangs: just under the key that opened it. */
+function optionsAnchor(element: Element): ChromeAnchor {
+  const rect = element.getBoundingClientRect();
+  return { left: rect.left + 8, top: rect.top, bottom: rect.top + 20 };
 }
