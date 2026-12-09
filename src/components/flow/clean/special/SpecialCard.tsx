@@ -3,8 +3,6 @@
 import "../clean.css";
 import { useDeviceSettings } from "@/lib/device-settings";
 import "./special.css";
-import { useCardTaskStatus } from "@/lib/tasks/task-link-index";
-import { TASK_STATUS_COLOR } from "@/lib/tasks/task-links";
 
 import { Handle, Position } from "@xyflow/react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
@@ -371,8 +369,6 @@ export function SpecialCard({ model, recipe, node }: SpecialCardProps) {
   const { view, actions, context } = model;
   const { wasClick, onPointerDownCapture } = useClickSlop();
   const { zoomedOutNames: glanceNames, problemOutlines } = useDeviceSettings();
-  // A task board somewhere on this device is about this card: a dot before the name, as on the plain card.
-  const taskStatus = useCardTaskStatus(view.nodeId);
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => ensureInteractionHost(), []);
   useEffect(() => {
@@ -560,10 +556,8 @@ export function SpecialCard({ model, recipe, node }: SpecialCardProps) {
           style={
             {
               "--cc-name-size": `${view.nameSize}px`,
-              ...(taskStatus ? { "--cc-task": TASK_STATUS_COLOR[taskStatus] } : {}),
             } as CSSProperties
           }
-          data-task={taskStatus}
           data-tone={view.nameTone === "ink" ? undefined : view.nameTone}
           data-picker={view.hasPicker ? "" : undefined}
           data-open={listOpen ? "" : undefined}

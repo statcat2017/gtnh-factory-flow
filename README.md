@@ -20,7 +20,6 @@ be posted to the community hub.
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm run dev:local  # PGlite local DB + local live service + web; no external services
 npm run typecheck
 npm run test
 ```

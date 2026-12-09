@@ -17,7 +17,7 @@ export function isEditableKeyboardTarget(target: EventTarget | null) {
 
 /**
  * Something lies over the board and has the keyboard: the recipe search (a bare Backspace walks its pages back, as
- * in NEI), the Library, Welcome, or a task board. The board's keys do nothing then: they would act on cards the
+ * in NEI), the Library or Welcome. The board's keys do nothing then: they would act on cards the
  * player cannot see.
  */
 export function isBoardCovered(): boolean {

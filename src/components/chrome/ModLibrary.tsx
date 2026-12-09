@@ -19,7 +19,6 @@ import { FLUID_ICON_SCALE, ResourceIcon } from "@/components/nei/ResourceIcon";
 import { useDesignStore } from "@/store/design-store";
 import { useFactoryStore } from "@/store/factory-store";
 import { tipAttrs } from "@/components/flow/clean/interaction";
-import { ChecklistIcon } from "./pixel-icons";
 
 /**
  * The Library (the mod's LibraryView): a header with My plans (every plan kept, the most
@@ -267,10 +266,8 @@ function PlanTile({
 }) {
   const cards = design.stats ? Math.max(0, design.stats.cards - (design.stats.drawers ?? 0)) : undefined;
   const drawers = design.stats?.drawers;
-  const tasks = design.stats?.tasks ?? 0;
-  const size = design.taskBoard
-    ? `${tasks} ${tasks === 1 ? "task" : "tasks"}`
-    : cards === undefined
+  const size =
+    cards === undefined
       ? undefined
       : `${cards} ${cards === 1 ? "card" : "cards"}${drawers === undefined ? "" : ` · ${drawers} ${drawers === 1 ? "drawer" : "drawers"}`}`;
   const drawable = Boolean(design.icon && (design.icon.iconPath || design.icon.iconAtlas || design.icon.kind === "fluid"));
@@ -278,7 +275,6 @@ function PlanTile({
     <div
       className="ml-tile"
       role="button"
-      data-tasks={design.taskBoard ? "" : undefined}
       data-showing={showing ? "" : undefined}
       data-fav={design.favorite ? "" : undefined}
       onClick={() => !renaming && onOpen()}
@@ -319,7 +315,6 @@ function PlanTile({
       ) : (
         <span className="ml-name">
           {design.favorite ? <span className="ml-fav" aria-hidden>★</span> : null}
-          {design.taskBoard ? <ChecklistIcon className="ml-tasks" /> : null}
           {design.name}
         </span>
       )}

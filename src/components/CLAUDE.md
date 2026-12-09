@@ -1,7 +1,7 @@
 > Correction banner: sections below still describe the pre-strip community
 > hub, accounts, blueprints and cloud library sync. Those are removed from
-> this fork; the local IndexedDB library is the only plan store, and live
-> plans are the only remaining cloud feature until its own strip.
+> this fork; the local IndexedDB library is the only plan store. Live plans
+> are gone as well; the app is fully local now.
 >
 # App UI (src/components)
 
@@ -131,80 +131,3 @@ The board has its own notes in `flow/CLAUDE.md`, the Pool worksheet in `pool/CLA
   player schedules from a task of its own there.
 - The Welcome tab (`welcome/`, state in `src/lib/welcome/welcome-tab.ts`) keeps its
   backdrop paused while hidden.
-
-## Live plans in the UI (live/, tasks/)
-
-Everything here renders only with `isLiveConfigured()`; without it the app looks exactly as before. Store rules are
-in `src/store/CLAUDE.md` (Live plans, Task boards).
-
-- The mod's top bar (`chrome/ModBar.tsx`) holds the ACCOUNT's things only, in this order: the plan tabs and +, the live
-  state as a dot and the faces of who else is here (`LivePresence`: one square per account, initials in their colour; a
-  tip says Live, Connecting or Offline with edits waiting), Library, Share, the account key, feedback, settings, help.
-  The account key (`chrome/AccountKey.tsx`) reads "Sign in" signed out (it opens `SignInPanel`, the form that used to
-  hang in the Library) and is the account's face (initials in its colour) signed in, with a menu of the username and
-  Sign out. The Library has no sign-in key, only a line "Signed in as X". The Share menu's first row is Share with
-  people... (`PlanShareDialog`: people who edit this plan with you; greyed signed out, "Sign in to share"); the library
-  rows say Publish to library... for a plan not posted yet (`chrome/library-rows.ts`, the dialog's title too). Never fold
-  one into the other. Without live plans every row and label is as before. The + tab menu has New task board.
-  `PlanIdentityDrawer`, `DesignTabs` and `BoardActions` keep their live keys but are not on the desktop board.
-- What edits or views the board is the BOARD TOOLBAR (`chrome/BoardToolbar.tsx`): no band. Its keys float over the
-  board's top edge (it sits inside the board's box, so the board fills the whole middle column and nothing is reserved;
-  not while the Library or Welcome covers it). Left group: Non-recipe, undo, redo. Right group: Arrange, Fit, the rate
-  unit, EU/t, Avg; same order and words as the game's (`chrome/bar-parts.tsx` has the key and the fit hook both bars
-  share). Too narrow for one row, the right group drops to a second row, still right. The strip takes no presses
-  (`pointer-events: none`), only the keys do. A task board shows its own header the same way (title and count as plain
-  words left; Board / Chain and New task right; `TaskBoard` leaves room at its top). The Non-recipe picker opens below the
-  keys (`header[data-board-toolbar]`). Arrange is its label's width, 90 only while it shows progress.
-- The desktop top bar is one row and hides nothing in a menu (`useTopBarFit` in `bar-parts.tsx`, steps in the pure,
-  tested `chrome/top-bar-fold.ts`, `data-fit` roomy / icons / tight). The tabs give way first (the strip scrolls; the open
-  plan's tab and the + never go: the `.mt` min-width, and `ModTabs` scrolls the open tab back into view when the strip
-  resizes). With under two full tabs and the + of room, Plans, Share and Sign in become icon keys like feedback, settings
-  and help (tips lead with the name; `AccountKey` takes `pictures`); with under one tab and the + the gaps tighten and the
-  live faces are two and a +N. Each step is judged by the tab strip's measured width, undone by the room the earlier dress
-  would leave (what the step gave is measured when it is taken), and starts again from the widest dress when what the bar
-  holds changes. A new key needs nothing here: the strip's width sees it.
-- A phone's bar (compact) keeps its words and wraps its tabs above its keys; its give-way is `useBarFit` (bar px,
-  `BAR_FIT_TOP`; the toolbar's `STRIP_FIT`): tight tightens the keys (Non-recipe shows its bolt alone, Arrange takes its
-  label's width, the faces are two and a +N). The board toolbar's groups wrap their keys, so a narrow board never cuts one off.
-- Share dialog: the owner is listed first; the owner adds people by name (search asks once typing pauses, 250 ms,
-  and drops the answer to an older query) and removes them; someone it is shared with sees everyone and can leave.
-  Plans are in the account from the moment they exist (`src/store/CLAUDE.md`), so it never waits on a save. Changes arrive
-  through the live room too (`members`).
-- The Library's Shared with me (a third shelf of `chrome/ModLibrary.tsx`, always there when signed in, "Nothing shared
-  with you yet" when empty; a rail entry of the compact `LibraryPage`) lists plans others shared with you (from the
-  account sync, refreshed at once by the live service's `shared` and `unshared` frames), each tile naming its owner,
-  with everyone's faces; opening one makes or reuses this device's copy and it opens live (`lib/library/open-shared.ts`).
-  Copies never show among My plans. The same frame shows the notice "<owner> shared <plan> with you" with an Open key
-  (`LiveNotice`, above the board and the Library alike).
-- Presence is `flow/LivePresenceLayer.tsx`, a layer of its own inside the viewport: others' pointers (arrow and name
-  tag in their colour) and outlines round what they have selected, in the plan's coordinates, sized by
-  `1 / --board-zoom` to stay one size on screen (each layer registers for the variable, `virtual/zoom-var.ts`, as the
-  board no longer carries it). It reads `live-presence.ts` (outside every board store), so a
-  pointer moving re-renders that layer only; this tab's pointer is a native listener feeding the session, which sends
-  at most 10 a second.
-- A task board is a plan of its own kind (`primaryView: "tasks"`): its tasks cover the board like the Library (the board
-  stays mounted) and the overview's room too (no overview on a task board, the game's), a plan that is not one never
-  shows tasks, and nothing switches between the two. + > New task board makes one. Its tab and Library tile wear a faint
-  violet (#A78BFA at 9%) and the 7x8 checklist icon (`pixel-icons.tsx` `ChecklistIcon`, the game's runs); the tile says
-  "N tasks" (`DesignStats.tasks`).
-- `src/components/tasks/` is the game's ui/task drawn in its GUI pixels (8 px font, the views zoomed 2 / 1.17 like the top
-  bar: `tasks.css`, `task-box.css`). The game's screenshots are the reference, side by side at GUI scale 2.
-  - `TaskBoard`: four columns (Blocked, To do, Doing, Done) with a dot, count and + (makes a task there and opens it);
-    cards with the column's colour down the left, the first screenshot on top, title, priority arrow (`task-look.tsx`),
-    faces (the game's initials: one letter for one word), a dot a day in the column (amber 7, red 14, none in Done),
-    things done of all and comments. A press carries a card past 6 GUI px (pointer events, so mouse, pen and probes
-    behave alike); a dashed gap shows where it lands. Right-click: Open, Move to, Delete task.
-  - `TaskBox`: the task in a box over the board (a body portal), laid out as Jira's issue view; below 400 GUI px the
-    side column goes under the title. Things: machine (icon, its words, "On <plan>", a key that shows it on its plan),
-    location (block, dimension, a Copy key for x y z), screenshot (thumbnail, big on a click), older words (click to
-    rewrite); drag to reorder, right-click for more. The website adds no locations or screenshots: the hint says
-    "Add machines from a card's menu." Waiting on's Add refuses a loop with "That task already waits on this one."
-  - `TaskChainView`: the list (folds below 560 GUI px) and the map (pans, zooms by steps about the mouse, Fit), from
-    `lib/tasks/task-chain.ts`.
-  - `AddToTask`: the two menus of Add to a task (`openAddToTask`), opened from a right click on cards, a card's actions
-    key and a right click on an overview machine line. `make-task.ts` makes the edit on the board and brings the plan
-    back, then a notice (`showLiveNotice`) says "Added X to 'task'" with Open.
-  - A link opens the plan and centres the card (`lib/tasks/open-link.ts`) or says "That plan is gone". A card wears the
-    dot of its most pressing task (blocked, then doing, to do, done; `lib/tasks/task-link-index.ts`, from the task
-    boards on this device, counting machine things and older task links).
-- Notices from the live plan (an edit refused, removed from a plan) show above the board (`LiveNotice`).

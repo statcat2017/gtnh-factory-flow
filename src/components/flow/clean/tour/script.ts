@@ -1,6 +1,5 @@
 "use client";
 
-import { isLiveConfigured } from "@/lib/live/live-config";
 import { useFactoryStore } from "@/store/factory-store";
 import { setMinimap } from "../minimap/minimap-settings";
 import { A, type Action, type Step } from "./director";
@@ -781,19 +780,10 @@ const stickyNote: Step = {
   },
 };
 
-// region Your plans, plans together, task boards
+// region Your plans
 
 const shareKey: Target = barKey("share");
 const plansKey: Target = barKey("plans");
-
-const inviteStep: Step = {
-  id: "invite",
-  actions: [closeMenus, A.wait(300)],
-  note: {
-    text: "Your plans save as you edit, in this browser. *Share* hands the plan over: a link, a code or a file.",
-    at: shareKey,
-  },
-};
 
 const plansStep: Step = {
   id: "plans",
@@ -801,52 +791,7 @@ const plansStep: Step = {
   note: { text: "*Plans* has all your plans, kept in this browser.", at: plansKey },
 };
 
-const noticeOpen: Target = textOf("button", /^Open$/, css("[data-live-notice]"));
 
-const taskBoardStep: Step = {
-  id: "task-board",
-  actions: [
-    closeMenus,
-    A.click(cardPart(0, "menu"), { label: "card menu" }),
-    A.click(menuRow(/^Add to a task/), { label: "Add to a task" }),
-    A.click(menuRow(/^New task board/), { label: "New task board" }),
-    A.until(() => noticeOpen() !== null, "the notice"),
-    A.wait(400),
-  ],
-  note: {
-    text: "*Add to a task* puts machines on a task board, with how many to build.",
-    at: css("[data-live-notice] p"),
-  },
-};
-
-const taskStep: Step = {
-  id: "task",
-  actions: [
-    A.click(noticeOpen, { label: "Open" }),
-    A.until(() => css('[aria-label="Task title"]')() !== null, "the task box"),
-    A.wait(600),
-  ],
-  note: {
-    text: "A *task* holds notes, a checklist, comments and who is on it. Drag it across the columns as the work goes.",
-    at: css('[aria-label^="Task: "]'),
-  },
-};
-
-// endregion
-
-// The Community shelf, in the library Plans opens.
-const libraryTab: Target = textOf(".ml-tab", /^COMMUNITY/);
-
-const libraryStep: Step = {
-  id: "library",
-  actions: [
-    A.when(() => libraryTab() === null, A.click(libraryKey, { label: "Plans" })),
-    A.until(() => libraryTab() !== null, "the library"),
-    A.click(libraryTab, { label: "Community" }),
-    A.wait(1200),
-  ],
-  note: { text: "*Community* is where people post their plans. You can browse them here.", at: libraryTab },
-};
 
 const newPlan: Step = {
   id: "new-plan",
@@ -904,10 +849,7 @@ export const STEPS: Step[] = [
   nonRecipe,
   minimapStep,
   stickyNote,
-  ...(isLiveConfigured() ? [inviteStep] : []),
   plansStep,
-  libraryStep,
   newPlan,
-  ...(isLiveConfigured() ? [taskBoardStep, taskStep] : []),
   feedback,
 ];
