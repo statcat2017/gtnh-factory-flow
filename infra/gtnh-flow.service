@@ -1,0 +1,21 @@
+[Unit]
+Description=GTNH Factory Planner (next standalone)
+After=network.target
+
+[Service]
+User=gtnh
+WorkingDirectory=/opt/gtnh-app/current
+ExecStart=/usr/bin/node /opt/gtnh-app/current/server.js
+Environment=PORT=3003
+Environment=HOSTNAME=127.0.0.1
+# The dataset proxy points upstream until the fork mirrors its own datasets
+# (ticket 08); the manifest URL default /datasets/gtnh/... stays.
+Environment=GTNH_DATASET_BACKEND_URL=https://gtnhplanner.com
+# Unset: publishing answers 503, the rest of the app keeps working.
+# SHARE_BLOB_* go to the unit's env file (infra/env.example), not here.
+EnvironmentFile=-/opt/gtnh-app/shared/env
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

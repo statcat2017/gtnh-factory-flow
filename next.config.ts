@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const datasetBackendUrl = process.env.GTNH_DATASET_BACKEND_URL?.replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
+  // The deploy runs on our own server as a standalone build: the release
+  // carries its own node_modules slice and needs no npm install on the box.
+  output: "standalone",
   outputFileTracingRoot: process.cwd(),
   turbopack: {
     root: process.cwd(),
