@@ -7,13 +7,8 @@ sha="$1"
 release="${DEPLOY_PATH}/releases/${sha}"
 tar -xzf "${release}/release.tgz" -C "${release}"
 # Shared files survive releases; the release dir gets symlinks if shared has any.
-ln -sfn "${release}" "${DEPLOY_PATH}/current.new"
-if [ -L "${DEPLOY_PATH}/current" ]; then
-  ln -sfn "${DEPLOY_PATH}/current.new" "${DEPLOY_PATH}/current.prev.tmp"
-  mv -T "${DEPLOY_PATH}/current.prev.tmp" "${DEPLOY_PATH}/current"
-else
-  ln -sfn "${release}" "${DEPLOY_PATH}/current"
-fi
+ln -sfn "${release}" "${DEPLOY_PATH}/current.tmp"
+mv -T "${DEPLOY_PATH}/current.tmp" "${DEPLOY_PATH}/current"
 export DEPLOY_PATH
 sudo /bin/systemctl restart gtnh-flow.service
 # The release's own activate helper is kept for the rollback script.

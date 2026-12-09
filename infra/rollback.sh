@@ -10,7 +10,7 @@ if [ -z "$target" ]; then
   target="$(ls -1 "${DEPLOY_PATH}/releases" | grep -v "${current}" | tail -1)"
 fi
 test -d "${DEPLOY_PATH}/releases/${target}"
-ln -sfn "${DEPLOY_PATH}/releases/${target}" "${DEPLOY_PATH}/current.new"
-mv -T "${DEPLOY_PATH}/current.new" "${DEPLOY_PATH}/current"
+ln -sfn "${DEPLOY_PATH}/releases/${target}" "${DEPLOY_PATH}/current.tmp"
+mv -T "${DEPLOY_PATH}/current.tmp" "${DEPLOY_PATH}/current"
 sudo /bin/systemctl restart gtnh-flow.service
 echo "rolled back to ${target}"
