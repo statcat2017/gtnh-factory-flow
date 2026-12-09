@@ -1,5 +1,4 @@
 import { RECIPE_NODE_WIDTH } from "@/lib/board-grid";
-import { openLibrary } from "@/lib/library/library-tab";
 import type { FactoryNode, FactoryProject } from "@/lib/model/types";
 import { nextPinRule, pinRuleOf, withPinRule } from "@/lib/model/pin-rule";
 import type { TargetMode } from "@/lib/model/storage-target";
@@ -263,11 +262,6 @@ export function walkCards(id: string, cards: string[]): boolean {
   walks.set(id, at);
   frameCards([cards[at]!]);
   return true;
-}
-
-/** Right click on a resource row: the public setups that make it. */
-export function showSetupsMaking(line: Pick<RailLine, "label">): void {
-  openLibrary({ kind: "public", search: line.label });
 }
 
 export { flowHandle };

@@ -57,7 +57,6 @@ import { readLibraryTabState } from "@/lib/library/library-tab";
 import { createEmptyProject } from "@/examples";
 import { useDesignStore } from "./design-store";
 import { useFactoryStore } from "./factory-store";
-import { copyViewedPost } from "@/lib/community/open-post";
 
 function summary(id: string, extra: Partial<DesignSummary> = {}): DesignSummary {
   return {
@@ -346,20 +345,7 @@ describe("public viewing sessions", () => {
     expect(useFactoryStore.getState().isReadOnly).toBe(false);
   });
 
-  it("only Open a copy creates a design, and the copy is editable and unlinked", async () => {
-    const post = { ...createEmptyProject(), name: "Public setup", metadata: { communityPlanId: "post" } };
-    await useDesignStore.getState().viewPublicProject({ id: "post", name: post.name }, post);
-    storage.writeDesign.mockClear();
-    await copyViewedPost();
-    expect(storage.writeDesign).toHaveBeenCalledTimes(1);
-    const copy = storage.writeDesign.mock.calls[0][0];
-    expect(copy.id).not.toBe("a");
-    expect(copy.project.metadata?.communityPlanId).toBeUndefined();
-    expect(useDesignStore.getState().activeDesignId).toBe(copy.id);
-    expect(useDesignStore.getState().designs).toHaveLength(2);
-    expect(useDesignStore.getState().publicView).toBeUndefined();
-    expect(useFactoryStore.getState().isReadOnly).toBe(false);
-  });
+
 });
 
 

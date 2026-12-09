@@ -18,7 +18,6 @@ import { extractProjectJsonFromPng, extractProjectJsonFromSvg } from "@/lib/impo
 import { isPowerRecipe } from "@/lib/power/power-recipe";
 import { pickRecipeRefMatch, recipeContentRef } from "@/lib/import-export/recipe-ref-match";
 import { cloneImportedProject, parseFactoryProjectJson, serializeFactoryProject } from "@/lib/import-export";
-import { untagCommunityPlan } from "@/lib/community/client";
 import { useFactoryStore } from "@/store/factory-store";
 import { useDesignStore } from "@/store/design-store";
 import { flashNotice } from "@/components/flow/clean/rail/NoticeBar";
@@ -299,6 +298,24 @@ function remapRecipeHandle(
   return bare === undefined ? undefined : sectionHandleId(section, bare);
 }
 
+/**
+ * Imported plans shed their community link: the post is not this file's, and
+ * a stale link would masquerade as this design's own post.
+ */
+function untagImportedCommunity(plan: unknown): unknown {
+  if (typeof plan !== "object" || plan === null) {
+    return plan;
+  }
+  const record = plan as { metadata?: Record<string, unknown> };
+  if (!record.metadata) {
+    return plan;
+  }
+  const { communityPlanId, communityFingerprint, ...metadata } = record.metadata;
+  void communityPlanId;
+  void communityFingerprint;
+  return { ...record, metadata };
+}
+
 /** The recipe a wire's end reads at a card: the section its handle names. */
 function sectionRecipeAt(
   node: FactoryProject["nodes"][number] | undefined,
@@ -467,7 +484,7 @@ export async function openPlanJsonText(text: string, fallbackName = "Imported pl
     (version) => version.id === factory.selectedDatasetVersionId,
   );
   const importedProject = refreshImportedProjectEdges(
-    cloneImportedProject(untagCommunityPlan(parseFactoryProjectJson(text)) as FactoryProject),
+    cloneImportedProject(untagImportedCommunity(parseFactoryProjectJson(text)) as FactoryProject),
   );
   const name = importedProject.name || fallbackName;
   const { importProjectAsDesign } = useDesignStore.getState();

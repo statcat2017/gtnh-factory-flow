@@ -109,10 +109,10 @@ describe("the plan tabs", () => {
     expect(actions.removeDesign).toHaveBeenCalledWith("b");
   });
 
-  it("the + menu: New plan, Open a plan, Paste plan, Browse Community", () => {
+  it("the + menu: New plan, Open a plan, Paste plan", () => {
     render(<ModTabs {...props} />);
     fireEvent.click(screen.getByLabelText("New plan"));
-    expect(rows()).toEqual(["New plan", "Open a plan...My plans", "Open plan file....json", "Paste plana plan link, code or file", "Browse Communitypublic plans"]);
+    expect(rows()).toEqual(["New plan", "Open a plan...My plans", "Open plan file....json", "Paste plana plan link, code or file"]);
     fireEvent.click(screen.getByText("Paste plan"));
     expect(props.onPaste).toHaveBeenCalled();
   });

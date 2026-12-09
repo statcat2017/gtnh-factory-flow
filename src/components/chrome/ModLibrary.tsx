@@ -9,35 +9,26 @@ import { readDesign } from "@/lib/designs/design-storage";
 import { copyPlanCode } from "./share-actions";
 import { agoText, lastOpenOf } from "@/lib/library/last-open";
 import { leaveLibrary, setLibraryView, useLibraryTab } from "@/lib/library/library-tab";
-import { GT_VOLTAGE_TIERS } from "@/lib/model/tiers";
 import { leaveWelcomeTab } from "@/lib/welcome/welcome-tab";
 import { playBoardSound } from "@/lib/board-sounds";
+import { ChromeMenu, chromeAnchorOf, MENU_ANCHOR_ATTR, type ChromeAnchor, type MenuEntry } from "./ChromeMenu";
+import { LayoutGrid } from "lucide-react";
+import type { EntryIcon } from "@/lib/model/types";
+import { FLUID_ICON_SCALE, ResourceIcon } from "@/components/nei/ResourceIcon";
 import { useDesignStore } from "@/store/design-store";
 import { useFactoryStore } from "@/store/factory-store";
 import { tipAttrs } from "@/components/flow/clean/interaction";
-import { Face } from "@/components/library/LibraryTile";
-import { SETUP_SORTS, SetupsGrid } from "@/components/library/SetupsGrid";
-import { useSetupFilters } from "@/components/library/SetupsFilterBar";
-import { ChromeMenu, chromeAnchorOf, MENU_ANCHOR_ATTR, type ChromeAnchor, type MenuEntry } from "./ChromeMenu";
 import { ChecklistIcon } from "./pixel-icons";
 
 /**
- * The Library (the mod's LibraryView): a header with the two shelves, My plans (every plan kept, the most recently
- * open first, after a tile for a new one) and Public setups, the search, the public list's sort and tier, the account
- * key and a close key; the shelf below. It takes the board's place and closes back onto it.
+ * The Library (the mod's LibraryView): a header with My plans (every plan kept, the most
+ * recently open first, after a tile for a new one), its search and a close key; the shelf
+ * below. It takes the board's place and closes back onto it.
  */
 export function ModLibrary() {
   const library = useLibraryTab();
-  const everyDesign = useDesignStore((state) => state.designs);
-  const designs = everyDesign;
-  const filters = useSetupFilters("top");
-  const [publicTotal, setPublicTotal] = useState<number>();
+  const designs = useDesignStore((state) => state.designs);
   const [mineQuery, setMineQuery] = useState("");
-  const [menu, setMenu] = useState<{ kind: "sort" | "tier"; anchor: ChromeAnchor }>();
-  const shelf: "mine" | "public" =
-    library.view.kind === "public" || library.view.kind === "saved" ? "public" : "mine";
-  const closeMenu = useCallback(() => setMenu(undefined), []);
-  const onTotal = useCallback((total: number) => setPublicTotal(total), []);
 
   // Esc closes the library (a text field keeps its own Esc).
   useEffect(() => {
@@ -52,74 +43,19 @@ export function ModLibrary() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const sortLabel = SETUP_SORTS.find((entry) => entry.value === filters.sort)?.label ?? "Top voted";
-  const tierIndex = filters.maxTier === "" ? -1 : Number(filters.maxTier);
-  const tierLabel = tierIndex < 0 ? "Any tier" : `Up to ${GT_VOLTAGE_TIERS[tierIndex]?.tier ?? ""}`;
-
-  const menuEntries = (kind: "sort" | "tier"): MenuEntry[] => {
-    if (kind === "sort") {
-      return SETUP_SORTS.map((entry) => ({
-        label: entry.label,
-        current: entry.value === filters.sort,
-        onSelect: () => filters.setSort(entry.value),
-      }));
-    }
-    return [
-      { label: "Any tier", current: tierIndex < 0, onSelect: () => filters.setMaxTier("") },
-      ...GT_VOLTAGE_TIERS.map((entry, index) => ({
-        label: `Up to ${entry.tier}`,
-        current: tierIndex === index,
-        onSelect: () => filters.setMaxTier(String(index)),
-      })),
-    ];
-  };
-
   return (
     <div className="ml mx" data-mod-library="">
       <div className="ml-head">
-        <ShelfTab label="MY PLANS" count={String(designs.length)} on={shelf === "mine"} onClick={() => setLibraryView({ kind: "all" })} />
-        <ShelfTab
-          label="COMMUNITY"
-          count={publicTotal === undefined ? "..." : compact(publicTotal)}
-          on={shelf === "public"}
-          onClick={() => setLibraryView({ kind: "public" })}
+        <ShelfTab label="MY PLANS" count={String(designs.length)} on={true} onClick={() => setLibraryView({ kind: "all" })} />
+        <input
+          className="ml-search"
+          style={{ width: 240 }}
+          placeholder="Find a plan"
+          aria-label="Find a plan"
+          value={mineQuery}
+          onChange={(event) => setMineQuery(event.target.value)}
         />
-        {shelf === "mine" ? (
-          <input
-            className="ml-search"
-            style={{ width: 240 }}
-            placeholder="Find a plan"
-            aria-label="Find a plan"
-            value={mineQuery}
-            onChange={(event) => setMineQuery(event.target.value)}
-          />
-        ) : (
-          <input
-            className="ml-search"
-            style={{ width: 300 }}
-            placeholder="Search setups (#tag, @name)"
-            aria-label="Search setups"
-            value={filters.query}
-            onChange={(event) => filters.setQuery(event.target.value)}
-          />
-        )}
         <span className="mb-grow" />
-        {shelf === "public" ? (
-          <>
-            <DropKey
-              label={sortLabel}
-              open={menu?.kind === "sort"}
-              tip="How the public list is ordered"
-              onOpen={(anchor) => setMenu({ kind: "sort", anchor })}
-            />
-            <DropKey
-              label={tierLabel}
-              open={menu?.kind === "tier"}
-              tip="Hide setups that need a higher tier"
-              onOpen={(anchor) => setMenu({ kind: "tier", anchor })}
-            />
-          </>
-        ) : null}
         <div
           className="mb-key ml-close"
           role="button"
@@ -134,31 +70,10 @@ export function ModLibrary() {
         </div>
       </div>
       <div className="ml-body">
-        {shelf === "mine" ? (
-          <MyPlans query={mineQuery} />
-        ) : (
-          <div className="ml-public">
-            <SetupsGrid scope="network" presetQuery={library.view.kind === "public" ? library.view.search : undefined} filters={filters} bare onTotal={onTotal} />
-          </div>
-        )}
+        <MyPlans query={mineQuery} />
       </div>
-      {menu ? (
-        <ChromeMenu
-          anchor={menu.anchor}
-          entries={menuEntries(menu.kind)}
-          label={menu.kind === "sort" ? "Sort" : "Tier"}
-          minWidth={130}
-          onClose={closeMenu}
-        />
-      ) : null}
     </div>
   );
-}
-
-function compact(value: number): string {
-  if (value >= 1_000_000) return `${Math.round(value / 100_000) / 10}m`;
-  if (value >= 1_000) return `${Math.round(value / 100) / 10}k`;
-  return String(value);
 }
 
 function ShelfTab({ label, count, on, onClick }: { label: string; count: string; on: boolean; onClick: () => void }) {
@@ -170,7 +85,6 @@ function ShelfTab({ label, count, on, onClick }: { label: string; count: string;
   );
 }
 
-/** A key with a chevron: the public list's sort and tier. */
 function DropKey({ label, open, tip, onOpen }: { label: string; open: boolean; tip: string; onOpen: (anchor: ChromeAnchor) => void }) {
   return (
     <div
@@ -389,5 +303,41 @@ function TileRename({ initial, onDone }: { initial: string; onDone: (name: strin
         if (event.key === "Escape") finish(false);
       }}
     />
+  );
+}
+
+/** The saved face, drawn oversized so the art fills the box the way tabs do. No box behind it. */
+export function Face({ icon, size }: { icon: EntryIcon | undefined; size: number }) {
+  const drawable = Boolean(icon && (icon.iconPath || icon.iconAtlas || icon.kind === "fluid"));
+  return (
+    <span
+      aria-hidden
+      // The sprite drop shadow the board's pickers give their items.
+      className="flex shrink-0 items-center justify-center overflow-hidden"
+      style={{ width: size, height: size }}
+    >
+      {drawable && icon ? (
+        <ResourceIcon
+          resource={{
+            id: icon.resourceId,
+            kind: icon.kind,
+            amount: 1,
+            displayName: icon.displayName,
+            iconPath: icon.iconPath,
+            iconAtlas: icon.iconAtlas,
+            dominantColor: icon.dominantColor,
+          }}
+          bare
+          tooltip={false}
+          showAmount={false}
+          iconPixelSize={
+            icon.kind === "fluid" ? Math.round((size - 6) / FLUID_ICON_SCALE) : (size - 6) * 2
+          }
+          className="!h-full !w-full"
+        />
+      ) : (
+        <LayoutGrid className="h-1/2 w-1/2 text-[#3d4a58]" />
+      )}
+    </span>
   );
 }
