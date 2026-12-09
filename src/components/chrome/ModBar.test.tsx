@@ -101,10 +101,31 @@ describe("the mod's top bar", () => {
     });
   };
 
+  it("Publish a share link uploads the plan and copies the link", async () => {
+    const fetchMock = vi.fn(async (input: Parameters<typeof fetch>[0], _init?: RequestInit) =>
+      String(input).endsWith("/api/share")
+        ? new Response(JSON.stringify({ id: "ab".repeat(16), url: "https://x.test/?s=ab" }), { status: 200 })
+        : new Response(new ArrayBuffer(8), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    clipboard.copyToClipboard.mockResolvedValue(true);
+    renderBar();
+    await openShare();
+    fireEvent.click(shareRow("Publish a share link..."));
+    // The sound layer fetches its own files over the same global; pick the publish call out.
+    await vi.waitFor(() => fetchMock.mock.calls.some(([called]) => String(called).endsWith("/api/share")));
+    const publishCall = fetchMock.mock.calls.find(([called]) => String(called).endsWith("/api/share")) as unknown as [string, RequestInit];
+    expect(publishCall[0]).toBe("/api/share");
+    expect(publishCall[1].method).toBe("POST");
+    await vi.waitFor(() => expect(clipboard.copyToClipboard).toHaveBeenCalledWith("https://x.test/?s=ab"));
+    vi.unstubAllGlobals();
+  });
+
   it("the Share key opens its menu in the mod's words: the link, the code, the file, the game, a picture", async () => {
     renderBar();
     await openShare();
     expect(shareRows()).toEqual([
+      "Publish a share link...",
       "Copy plan link",
       "Copy plan code",
       "Export plan file",

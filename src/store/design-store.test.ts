@@ -538,3 +538,22 @@ describe("two browser tabs on one library (Jack, 2026-09-23: hours lost to a sec
     }
   });
 });
+
+describe("a shared-plan view", () => {
+  it("renders read-only until Make a copy lands a local design that persists", async () => {
+    const shareId = "ab".repeat(16);
+    const project = { ...createEmptyProject(), name: "Shared line" };
+    await useDesignStore.getState().viewPublicProject({ id: shareId, name: "Shared line" }, project);
+    expect(useDesignStore.getState().publicView?.id).toBe(shareId);
+    expect(useDesignStore.getState().activeDesignId).toBeUndefined();
+    expect(useFactoryStore.getState().isReadOnly).toBe(true);
+
+    await useDesignStore.getState().importProjectAsDesign(project, "Shared line");
+    const copy = useDesignStore.getState().designs.find((design) => design.name === "Shared line");
+    expect(copy).toBeDefined();
+    expect(storage.writeDesign).toHaveBeenCalled();
+    expect(useDesignStore.getState().activeDesignId).toBe(copy!.id);
+    expect(useDesignStore.getState().publicView).toBeUndefined();
+    expect(useFactoryStore.getState().isReadOnly).toBe(false);
+  });
+});

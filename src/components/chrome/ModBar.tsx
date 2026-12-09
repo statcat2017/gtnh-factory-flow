@@ -21,7 +21,7 @@ import { ChromeMenu, chromeAnchorOf, type ChromeAnchor, type MenuEntry } from ".
 import { knock, OPEN_FEEDBACK_EVENT, OPEN_TOUR_EVENT, OPEN_CONTROLS_EVENT } from "./chrome-events";
 import { ModTabs } from "./ModTabs";
 import { TOP_BAR_STEPS } from "./top-bar-fold";
-import { copyPlanCode, copyPlanLink, openInModRow, useModReach } from "./share-actions";
+import { copyPlanCode, copyPlanLink, openInModRow, publishShareLinkAndCopy, useModReach } from "./share-actions";
 import { PixelIcon } from "./pixel-icons";
 import { ControlsList } from "./ControlsList";
 import { HelpLinks } from "./help-links";
@@ -129,6 +129,7 @@ export function ModBar({ onScreenshot, onSettings, onChangelog, onDevMenu, unrea
 
   // The mod's Share menu has the same rows, in the same words. Labels only.
   const shareEntries: MenuEntry[] = [
+    { label: "Publish a share link...", onSelect: () => void publishShareLinkAndCopy(plan()) },
     { label: "Copy plan link", onSelect: () => void copyPlanLink(plan()) },
     { label: "Copy plan code", onSelect: () => void copyPlanCode(plan()) },
     { label: "Export plan file", onSelect: () => downloadPlanFile(plan()) },
