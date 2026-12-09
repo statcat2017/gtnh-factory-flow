@@ -42,9 +42,9 @@ jobs:
       - name: Stage the standalone release
         run: |
           set -euo pipefail
-          mkdir -p out/static/.next
+          mkdir -p out/.next/static
           cp -r .next/standalone/. out/
-          cp -r .next/static/. out/static/.next/
+          cp -r .next/static/. out/.next/static/
           if [ -d public ]; then cp -r public out/; fi
           tar -czf release.tgz -C out .
 

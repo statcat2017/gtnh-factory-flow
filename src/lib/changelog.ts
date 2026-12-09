@@ -40,6 +40,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "4.7.2",
+    date: "2026-12-09",
+    headline: "Fixed the deploy",
+    notes: [
+      "A packaging slip kept the board's styling from loading on our own server. It loads now; nothing about your plans changed.",
+    ],
+  },
+  {
     version: "4.7.1",
     date: "2026-12-09",
     headline: "The planner runs on its own rails now",
