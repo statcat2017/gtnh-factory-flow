@@ -1,3 +1,8 @@
+> Correction banner: sections below still describe the pre-strip community
+> hub, accounts, blueprints and cloud library sync. Those are removed from
+> this fork; the local IndexedDB library is the only plan store, and live
+> plans are the only remaining cloud feature until its own strip.
+>
 # Server and API (src/lib/server, src/app/api)
 
 ## Recipe queries (dataset-query.ts)

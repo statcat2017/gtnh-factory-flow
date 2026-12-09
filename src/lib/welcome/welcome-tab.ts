@@ -1,7 +1,6 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { readSharedPlanId } from "@/lib/community/shared-link";
 
 /**
  * The Welcome tab: whether it sits in the tab strip, and whether it is the one
@@ -57,11 +56,7 @@ function rememberLeftThisSession(left: boolean) {
 }
 
 function readStored(): WelcomeTabState {
-  // A visit on a shared setup link counts as stepped off before anything
-  // renders, so Welcome never flashes over it. `leaveWelcomeTab`, called once
-  // the plan is on the board, makes that stick across reloads (by then
-  // `?plan=` has left the address bar).
-  const left = hasLeftThisSession() || readSharedPlanId() !== undefined;
+  const left = hasLeftThisSession();
 
   try {
     const raw = window.localStorage.getItem(WELCOME_TAB_STORAGE_KEY);

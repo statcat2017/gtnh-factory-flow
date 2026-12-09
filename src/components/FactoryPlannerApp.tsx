@@ -21,22 +21,16 @@ import { loadResourceHistory, useFactoryStore } from "@/store/factory-store";
 import { useDesignStore } from "@/store/design-store";
 import { recordResourceTrend, resetResourceTrends } from "@/lib/resource-trends";
 import { useWorkspaceView, writeWorkspaceView } from "@/lib/workspace-view";
-import { openCommunityPost } from "@/lib/community/open-post";
 import { openPlanCodeFromAddress } from "@/lib/open-plan-code";
-import { forgetSharedPlanId, readSharedPlanId, syncSharedPlanAddress } from "@/lib/community/shared-link";
 import { useIsCompactViewport } from "@/lib/compact-view";
 import { startDesignTabSync } from "@/store/design-store";
 import { startLiveSessions } from "@/store/live-session";
 import { useLibraryTab } from "@/lib/library/library-tab";
 import { useWelcomeTab } from "@/lib/welcome/welcome-tab";
 import { AppHeader } from "./AppHeader";
-import { LibraryPage } from "./library/LibraryPage";
 import { ModLibrary } from "./chrome/ModLibrary";
 import { ModPowerPicker } from "./chrome/ModPowerPicker";
 import { WelcomePage } from "./welcome/WelcomePage";
-import { SharedAddressSync } from "./SharedAddressSync";
-import { PublicViewBar } from "./community/PublicViewBar";
-import { ViewOnlyNotice } from "./community/ViewOnlyNotice";
 import { TabConflictNotice } from "./TabConflictNotice";
 import { LiveNotice } from "./live/LiveNotice";
 import { TaskBoard, TaskLinkIndexController } from "./tasks/TaskBoard";
@@ -167,25 +161,6 @@ export function FactoryPlannerApp() {
 
       void hydrateDesigns()
         .then(async () => {
-          try {
-            // Own posts open as your design; everyone else's opens as a copy.
-            const sharedPlanId = readSharedPlanId();
-            if (sharedPlanId) {
-              try {
-                await openCommunityPost({ id: sharedPlanId });
-              } finally {
-                // Release the arrival guard, then set the address explicitly:
-                // React may already have run the viewer's address effect.
-                forgetSharedPlanId();
-                syncSharedPlanAddress(useDesignStore.getState().publicView?.id
-                  ?? useFactoryStore.getState().project.metadata?.communityPlanId);
-              }
-            }
-          } catch (error) {
-            console.error(
-              error instanceof Error ? error.message : "Importing the shared setup failed.",
-            );
-          }
           // A copied plan's link (#p=...) opens as a new tab of its own.
           await openPlanCodeFromAddress();
         })
@@ -311,7 +286,6 @@ export function FactoryPlannerApp() {
     <div className="ui-scale-shell flex h-[calc(100*var(--ui-dvh))] flex-col bg-canvas text-fg">
       <RecipeBookOpener />
       <PlacementRevealer />
-      <SharedAddressSync />
       {/* On a desktop plan board the mod's bar is the workspace grid's first row, across the overview, the board and
           the items list. */}
       {barInGrid ? null : <AppHeader onLoadDatasetVersion={loadDatasetVersion} />}
@@ -385,7 +359,6 @@ function PlacementRevealer() {
 /** The board and its plan details, below the shared application bar. Memoised: the workspace around it re-renders when a column folds, never the board. */
 const BoardColumn = memo(function BoardColumn() {
   const covering = useCoveringPage();
-  const publicView = useDesignStore((state) => state.publicView);
   // The mod's bar renames in the tab menu and describes in the share box: no identity strip on a desktop board.
   const isCompact = useIsCompactViewport();
   // A task board is a plan of its own kind: its tasks cover the board like the Library does, and a plan that is not
@@ -396,7 +369,6 @@ const BoardColumn = memo(function BoardColumn() {
   return (
     <div className="grid h-full min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)]">
       <div className="min-w-0">
-        {covering ? null : publicView ? <PublicViewBar key={publicView.id} /> : null}
         {covering ? null : <TabConflictNotice />}
         <LiveNotice />
       </div>
@@ -421,7 +393,7 @@ const BoardColumn = memo(function BoardColumn() {
           </div>
         ) : covering === "shelf" ? (
           <div className="absolute inset-0 z-40">
-            {isCompact ? <LibraryPage /> : <ModLibrary />}
+            <ModLibrary />
           </div>
         ) : null}
       </div>
@@ -493,7 +465,7 @@ export function ColumnWorkspace({ workspace, onLoadDatasetVersion, header }: Wor
   const overviewEdge = itemsEdge === "left" ? "right" : "left";
 
   const items = itemsOpen ? (
-    <ViewerAwareBrowser onLoadDatasetVersion={onLoadDatasetVersion} />
+    <RecipeBrowserPane onLoadDatasetVersion={onLoadDatasetVersion} />
   ) : (
     <PanelRail side={columns.itemsSide} label="Items" />
   );
@@ -628,7 +600,7 @@ export function CompactWorkspace({ workspace, onLoadDatasetVersion }: WorkspaceP
         onOpen={openLeft}
         onClose={() => writeWorkspaceView({ leftPanelOpen: false })}
       >
-        <ViewerAwareBrowser onLoadDatasetVersion={onLoadDatasetVersion} />
+        <RecipeBrowserPane onLoadDatasetVersion={onLoadDatasetVersion} />
       </PanelDrawer>
       {covering || worksheet ? null : (
         <PanelDrawer
@@ -691,6 +663,10 @@ function PanelRail({ side, label }: { side: "left" | "right"; label: "Items" | "
   );
 }
 
+function RecipeBrowserPane({ onLoadDatasetVersion }: Pick<WorkspaceProps, "onLoadDatasetVersion">) {
+  return <RecipeBrowser onLoadDatasetVersion={onLoadDatasetVersion} />;
+}
+
 function scheduleIdleWork(callback: () => void, timeout: number) {
   const browserWindow = window as Window &
     typeof globalThis & {
@@ -707,11 +683,4 @@ function scheduleIdleWork(callback: () => void, timeout: number) {
   return () => globalThis.clearTimeout(timeoutId);
 }
 
-function ViewerAwareBrowser({ onLoadDatasetVersion }: Pick<WorkspaceProps, "onLoadDatasetVersion">) {
-  const readOnly = useFactoryStore(state => state.isReadOnly);
-  if (!readOnly) return <RecipeBrowser onLoadDatasetVersion={onLoadDatasetVersion} />;
-  return <div className="relative h-full min-h-0 overflow-hidden">
-    <div inert className="h-full opacity-30 grayscale"><RecipeBrowser onLoadDatasetVersion={onLoadDatasetVersion} /></div>
-    <ViewOnlyNotice />
-  </div>;
-}
+

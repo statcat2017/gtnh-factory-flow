@@ -78,11 +78,11 @@ describe("the mod's top bar", () => {
     expect(key("share").textContent).toBe("Share");
   });
 
-  it("Plans opens the library on My plans, stays open on any shelf, and shuts it from there", () => {
+  it("Plans opens the library on My plans and shuts it from there", () => {
     renderBar();
     fireEvent.click(key("plans"));
     expect(readLibraryTabState().view.kind).toBe("all");
-    act(() => openLibrary({ kind: "public" }));
+    act(() => openLibrary({ kind: "favorites" }));
     expect(key("plans").hasAttribute("data-open")).toBe(true);
     fireEvent.click(key("plans"));
     expect(readLibraryTabState().active).toBe(false);

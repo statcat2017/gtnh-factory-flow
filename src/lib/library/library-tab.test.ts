@@ -55,7 +55,7 @@ describe("library tab", () => {
 
   it("is off on a new visit", async () => {
     const first = await visit(local, session);
-    first.openLibrary({ kind: "public" });
+    first.openLibrary({ kind: "favorites" });
     const later = await visit(local, makeStorage());
     expect(later.readLibraryTabState().active).toBe(false);
   });
@@ -71,10 +71,10 @@ describe("library tab", () => {
 
   it("keeps the view when opened without one, and leaves cleanly", async () => {
     const library = await visit(local, session);
-    library.setLibraryView({ kind: "public" });
+    library.setLibraryView({ kind: "favorites" });
     library.openLibrary();
-    expect(library.readLibraryTabState().view).toEqual({ kind: "public" });
+    expect(library.readLibraryTabState().view).toEqual({ kind: "favorites" });
     library.leaveLibrary();
-    expect(library.readLibraryTabState()).toEqual({ active: false, view: { kind: "public" } });
+    expect(library.readLibraryTabState()).toEqual({ active: false, view: { kind: "favorites" } });
   });
 });

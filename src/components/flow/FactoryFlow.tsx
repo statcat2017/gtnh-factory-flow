@@ -57,7 +57,6 @@ import {
   Grip,
   Hammer,
   Hexagon,
-  ImagePlus,
   LoaderCircle,
   Magnet,
   Minus,
@@ -249,7 +248,6 @@ import {
   useMotionValue,
   writeBoardMotion,
 } from "./board-motion";
-import { readImageSize, uploadBoardImage } from "@/lib/community/images";
 import { getDeleteCursor, getPaintBrushCursor } from "./paint-cursor";
 import {
   canonicalizeResourceHandleId,
@@ -6214,75 +6212,7 @@ export function FactoryFlow() {
     [activeColorTag, addAnnotation],
   );
 
-  /**
-   * A picture becomes a board annotation: uploaded to the image bucket, sized
-   * into whole cells from its own pixels, and dropped at the drop point or in
-   * the middle of the view. Every refusal surfaces as a plain dialog.
-   */
-  const placeImageFile = useCallback(
-    async (file: File | Blob, dropPoint?: { x: number; y: number }) => {
-      // A plan board has no picture annotations (it shows sticky notes only).
-      if (useFactoryStore.getState().project.planMode === true) {
-        return;
-      }
-      try {
-        const [imageUrl, natural] = await Promise.all([
-          uploadBoardImage(file),
-          readImageSize(file),
-        ]);
-        const scale = Math.min(1, 600 / natural.width, 480 / natural.height);
-        const width = Math.max(
-          BOARD_GRID * 2,
-          Math.round((natural.width * scale) / BOARD_GRID) * BOARD_GRID,
-        );
-        const height = Math.max(
-          BOARD_GRID * 2,
-          Math.round((natural.height * scale) / BOARD_GRID) * BOARD_GRID,
-        );
-        const instance = flowInstanceRef.current;
-        const boardRect = boardRef.current?.getBoundingClientRect();
-        const centre =
-          dropPoint ??
-          (instance && boardRect
-            ? instance.screenToFlowPosition({
-                x: boardRect.left + boardRect.width / 2,
-                y: boardRect.top + boardRect.height / 2,
-              })
-            : { x: 0, y: 0 });
-        addAnnotation({
-          kind: "image",
-          imageUrl,
-          colorTag: activeColorTag,
-          position: { x: centre.x - width / 2, y: centre.y - height / 2 },
-          size: { width, height },
-        });
-      } catch (error) {
-        window.alert(error instanceof Error ? error.message : "Image upload failed.");
-      }
-    },
-    [activeColorTag, addAnnotation],
-  );
 
-  // Ctrl+V with a picture on the OS clipboard drops it on the board. Real
-  // paste events only carry files when there IS an image, so this never
-  // shadows the board's own copy/paste, which rides the keydown handler.
-  useEffect(() => {
-    const handlePaste = (event: ClipboardEvent) => {
-      if (isEditableKeyboardTarget(event.target)) {
-        return;
-      }
-      const file = Array.from(event.clipboardData?.files ?? []).find((candidate) =>
-        candidate.type.startsWith("image/"),
-      );
-      if (!file) {
-        return;
-      }
-      event.preventDefault();
-      void placeImageFile(file);
-    };
-    window.addEventListener("paste", handlePaste);
-    return () => window.removeEventListener("paste", handlePaste);
-  }, [placeImageFile]);
 
   const handleAnnotationPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -6564,18 +6494,6 @@ export function FactoryFlow() {
           }
           return;
         }
-        const file = Array.from(event.dataTransfer.files).find((candidate) =>
-          candidate.type.startsWith("image/"),
-        );
-        if (!file) {
-          return;
-        }
-        event.preventDefault();
-        const point = flowInstanceRef.current?.screenToFlowPosition({
-          x: event.clientX,
-          y: event.clientY,
-        });
-        void placeImageFile(file, point);
       }}
     >
       {boardMenu && !isReadOnly ? <BoardContextMenu target={boardMenu} onClose={closeBoardMenu} /> : null}
@@ -6725,7 +6643,6 @@ export function FactoryFlow() {
         onColorSelect={handlePaintColorSelect}
         annotationTool={annotationTool}
         onAnnotationToolChange={handleAnnotationToolChange}
-        onPlaceImage={placeImageFile}
         isDeleteMode={isDeleteMode}
         onDeleteModeChange={handleDeleteModeChange}
         view={boardView}
@@ -8131,59 +8048,6 @@ function AnnotationDraftPreview({
   );
 }
 
-/**
- * A hidden file input behind a toolbar button: picking a file IS the gesture.
- * The button spins while the upload is out.
- */
-function AddImageButton({ onPlaceImage }: { onPlaceImage: (file: File) => Promise<void> }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-  return (
-    <>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/png,image/jpeg,image/gif,image/webp"
-        className="hidden"
-        onChange={async (event) => {
-          const file = event.target.files?.[0];
-          // Cleared so picking the same file twice still fires onChange.
-          event.target.value = "";
-          if (!file) {
-            return;
-          }
-          setBusy(true);
-          try {
-            await onPlaceImage(file);
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        disabled={busy}
-        className={[
-          "flex items-center gap-2 border-2 border-[var(--mc-15)] bg-[var(--mc-49)] p-1 pr-2 text-left text-white hover:bg-[var(--mc-61)]",
-          busy ? "cursor-wait opacity-70" : "",
-        ].join(" ")}
-        title="Add an image"
-        aria-label="Add an image"
-      >
-        <span className="flex h-7 w-7 items-center justify-center">
-          {busy ? (
-            <LoaderCircle className="h-4 w-4 animate-spin" />
-          ) : (
-            <ImagePlus className="h-4 w-4" />
-          )}
-        </span>
-        <span className="whitespace-nowrap font-mono text-[11px] font-semibold">Add an image</span>
-      </button>
-    </>
-  );
-}
-
 const ANNOTATION_TOOLS: Array<{
   kind: BoardDrawTool;
   label: string;
@@ -8535,7 +8399,6 @@ const PaintToolbar = memo(function PaintToolbar({
   onColorSelect,
   annotationTool,
   onAnnotationToolChange,
-  onPlaceImage,
   isDeleteMode,
   onDeleteModeChange,
   view,
@@ -8552,7 +8415,6 @@ const PaintToolbar = memo(function PaintToolbar({
   onColorSelect: (tag: FactoryNodeColorTag) => void;
   annotationTool?: BoardDrawTool;
   onAnnotationToolChange: (tool: BoardDrawTool | undefined) => void;
-  onPlaceImage: (file: File) => Promise<void>;
   isDeleteMode: boolean;
   onDeleteModeChange: (enabled: boolean) => void;
   /** The view menu rides this row's corner slot; see BoardViewMenu. */
@@ -8733,12 +8595,6 @@ const PaintToolbar = memo(function PaintToolbar({
               {planMode ? null : (
                 <>
                   <div className="my-0.5 border-t-2 border-[var(--mc-15)]" />
-                  <AddImageButton
-                    onPlaceImage={async (file) => {
-                      setDrawMenuOpen(false);
-                      await onPlaceImage(file);
-                    }}
-                  />
                 </>
               )}
             </div>

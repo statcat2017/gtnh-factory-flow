@@ -52,7 +52,6 @@ import {
   setDrawerRule,
   setLineRate,
   setPortRate,
-  showSetupsMaking,
   stepDrawerRule,
   stepPinRule,
   walkCards,
@@ -629,10 +628,6 @@ const LineRow = memo(function LineRow({
       }}
       onMouseDown={(event) => {
         if (event.button === 1) event.preventDefault();
-      }}
-      onContextMenu={(event) => {
-        event.preventDefault();
-        showSetupsMaking(line);
       }}
       {...tipProps(
         `row|${section}|${line.key}`,

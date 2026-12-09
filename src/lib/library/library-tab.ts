@@ -5,13 +5,13 @@ import { leaveWelcomeTab } from "@/lib/welcome/welcome-tab";
 import { playSfx } from "@/lib/sound/sfx";
 
 /**
- * The Library: everything you have, and everything the network has.
+ * The Library: everything you have, in this browser.
  *
  * Not a tab and not a design: a "Library" pill at the head of the tab strip
  * that, like Welcome, COVERS the board so nothing underneath unmounts.
  *
  * ALL is every design you have, one grid; a FOLDER is the same grid held to
- * one folder; PUBLIC is the network's setups.
+ * one folder.
  *
  * `active` and `view` live in sessionStorage, as Welcome's do: a reload
  * returns to the same view, and a new visit starts on the open design.
@@ -19,11 +19,7 @@ import { playSfx } from "@/lib/sound/sfx";
 export type LibraryView =
   | { kind: "all" }
   | { kind: "favorites" }
-  | { kind: "folder"; folderId: string }
-  | { kind: "public"; search?: string }
-  | { kind: "saved" }
-  /** Plans other accounts shared with this one (live plans only). */
-  | { kind: "shared" };
+  | { kind: "folder"; folderId: string };
 
 export interface LibraryTabState {
   /** It is the thing being shown, covering the board. */
@@ -47,13 +43,7 @@ function isLibraryView(value: unknown): value is LibraryView {
   if (kind === "folder") {
     return typeof (value as { folderId?: unknown }).folderId === "string";
   }
-  return (
-    kind === "all" ||
-    kind === "favorites" ||
-    kind === "public" ||
-    kind === "saved" ||
-    kind === "shared"
-  );
+  return kind === "all" || kind === "favorites";
 }
 
 function readStored(): LibraryTabState {

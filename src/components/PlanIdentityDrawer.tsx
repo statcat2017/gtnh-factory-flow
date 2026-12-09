@@ -2,17 +2,12 @@
 
 import {
   ArrowBigUp,
-  Check,
   Link2,
   Pencil,
   LoaderCircle,
-  Unlink,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getCommunityPlan } from "@/lib/community/client";
 import { computeCommunityPlanStats } from "@/lib/community/plan-stats";
-import { noteSharedPlanGone, sharedPlanLink } from "@/lib/community/shared-link";
-import type { CommunityPlanSummary } from "@/lib/community/types";
 import { useDesignStore } from "@/store/design-store";
 import { useFactoryStore } from "@/store/factory-store";
 import { ScreenshotButton } from "@/components/export/ScreenshotButton";
@@ -24,14 +19,9 @@ import { isLiveConfigured } from "@/lib/live/live-config";
 
 /**
  * The plan bar: a slim row above the board with the plan's icon, name and
- * blurb, plus, for a plan linked to a community post, the post's author,
- * dates, votes and link.
- *
- * Everything edits YOUR copy in place: the icon is a button, the name is an
- * inline field (it is the tab's name, which every save stamps over the plan,
- * so this IS a tab rename), and the blurb sits behind the chevron. Post
- * actions (vote, link, share) sit at the right end. A posted design's post is
- * a copy: Share's Update in library brings it up to date.
+ * blurb. Everything edits YOUR copy in place: the icon is a button, the name
+ * is an inline field (it is the tab's name, which every save stamps over the
+ * plan, so this IS a tab rename), and the blurb sits behind the chevron.
  */
 
 const OPEN_STORAGE_KEY = "gtnh-factory-flow.plan-card-open.v1";
@@ -97,7 +87,6 @@ export function PlanIdentityDrawer() {
     [project, lastResult],
   );
 
-  const linkedPlanId = project.metadata?.communityPlanId;
   const live = isLiveConfigured();
 
   return (
@@ -133,9 +122,6 @@ export function PlanIdentityDrawer() {
             <LiveStatusChip />
             <LiveFaces />
           </>
-        ) : null}
-        {linkedPlanId ? (
-          <LinkedPostStrip key={linkedPlanId} planId={linkedPlanId} />
         ) : null}
         <ScreenshotButton />
         <CopyPlanButton />
@@ -200,156 +186,5 @@ export function PlanIdentityDrawer() {
         />
       ) : null}
     </section>
-  );
-}
-
-/**
- * The post's meta and action buttons at the bar's right end. Mounted only
- * while the plan carries a link, keyed by it, so the summary fetch and
- * fingerprint math track the link alone.
- */
-function LinkedPostStrip({ planId }: { planId: string }) {
-  const project = useFactoryStore((state) => state.project);
-  const setProjectIdentity = useFactoryStore((state) => state.setProjectIdentity);
-  const clearProjectCommunityLink = useFactoryStore((state) => state.clearProjectCommunityLink);
-
-  const [post, setPost] = useState<CommunityPlanSummary>();
-  const [loadState, setLoadState] = useState<"loading" | "ready" | "gone" | "error">("loading");
-  const [isLinkCopied, setLinkCopied] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    // A background lookup, not a reader opening the post: no view counted.
-    void getCommunityPlan(planId, { countView: false }).then(
-      (summary) => {
-        if (!cancelled) {
-          setPost(summary);
-          setLoadState("ready");
-        }
-      },
-      (error: unknown) => {
-        if (cancelled) {
-          return;
-        }
-        const message = error instanceof Error ? error.message : "";
-        if (/not found/i.test(message)) {
-          setLoadState("gone");
-          // The address bar must not go on advertising a dead link.
-          noteSharedPlanGone(planId);
-        } else {
-          setLoadState("error");
-        }
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [planId]);
-
-  // A copy downloaded before plans carried their own face adopts the post's:
-  // one set of fields, directly editable, whoever wrote them first.
-  const adoptedRef = useRef(false);
-  useEffect(() => {
-    if (!post || adoptedRef.current) {
-      return;
-    }
-    adoptedRef.current = true;
-    const adopted: Parameters<typeof setProjectIdentity>[0] = {};
-    if (!project.description && post.description) {
-      adopted.description = post.description;
-    }
-    if (!project.icon && post.icon) {
-      adopted.icon = post.icon;
-    }
-    if (adopted.description !== undefined || adopted.icon !== undefined) {
-      setProjectIdentity(adopted);
-    }
-    // The plan's own fields win once they exist; this only fills silence.
-  }, [post, project.description, project.icon, setProjectIdentity]);
-
-  // A design linked to a post that is not yours is stale (copies are plain
-  // designs), so the link is dropped once the server says so.
-  useEffect(() => {
-    if (post && post.isMine === false) {
-      clearProjectCommunityLink();
-    }
-  }, [post, clearProjectCommunityLink]);
-
-  const copyLink = async () => {
-    const url = sharedPlanLink(planId);
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      window.prompt("Copy this link:", url);
-      return;
-    }
-    setLinkCopied(true);
-    window.setTimeout(() => setLinkCopied(false), 1500);
-  };
-
-  if (loadState === "loading") {
-    return <LoaderCircle className="h-3.5 w-3.5 shrink-0 animate-spin text-fg-muted" />;
-  }
-
-  if (loadState === "gone") {
-    return (
-      <>
-        <span className="shrink-0 text-[11px] text-fg-muted compact:hidden">
-          The post this came from is gone
-        </span>
-        <button
-          type="button"
-          onClick={clearProjectCommunityLink}
-          title="Detach from the post"
-          aria-label="Detach this plan from its deleted post"
-          className={BAR_BUTTON}
-        >
-          <Unlink className="h-3.5 w-3.5" />
-        </button>
-      </>
-    );
-  }
-
-  if (loadState === "error" || !post) {
-    return null;
-  }
-
-  const wasEdited =
-    post.updatedAt &&
-    new Date(post.updatedAt).getTime() - new Date(post.createdAt).getTime() > 60_000;
-  const meta = [
-    post.isMine ? "your post" : post.authorName ? `by ${post.authorName}` : undefined,
-    `posted ${formatRelativeDate(post.createdAt)}`,
-    wasEdited && post.updatedAt ? `edited ${formatRelativeDate(post.updatedAt)}` : undefined,
-    `${post.downloads} downloads`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-  return (
-    <>
-      <span
-        title={meta}
-        className={[
-          "min-w-0 shrink-[2] truncate text-[11px] compact:hidden",
-          "text-fg-muted",
-        ].join(" ")}
-      >
-        {meta}
-      </span>
-      <button
-        type="button"
-        onClick={() => void copyLink()}
-        title="Copy link"
-        aria-label="Copy the link to this post"
-        className={BAR_BUTTON}
-      >
-        {isLinkCopied ? (
-          <Check className="h-3.5 w-3.5 text-emerald-500" />
-        ) : (
-          <Link2 className="h-3.5 w-3.5" />
-        )}
-      </button>
-    </>
   );
 }

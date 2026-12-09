@@ -7,17 +7,6 @@ import { openLibrary, readLibraryTabState } from "@/lib/library/library-tab";
 import { useDesignStore } from "@/store/design-store";
 
 vi.mock("@/lib/compact-view", () => ({ isCompactViewport: () => false }));
-vi.mock("@/components/library/SetupsGrid", () => ({
-  SETUP_SORTS: [
-    { value: "top", label: "Top voted" },
-    { value: "active", label: "Recently active" },
-  ],
-  SetupsGrid: ({ onTotal }: { onTotal?: (n: number) => void }) => {
-    onTotal?.(7);
-    return <div data-testid="public-grid">grid</div>;
-  },
-}));
-
 import { ModLibrary } from "./ModLibrary";
 
 beforeAll(() => {
@@ -63,10 +52,10 @@ afterEach(() => cleanup());
 const tileNames = () => [...document.querySelectorAll(".ml-tile:not(.ml-new) .ml-name")].map((element) => element.textContent);
 
 describe("the library", () => {
-  it("has the mod's header: MY PLANS with its count, COMMUNITY, a Find a plan box and a close key, and no sign-in key (that is the top bar's account key)", () => {
+  it("has the mod's header: MY PLANS with its count, a Find a plan box and a close key", () => {
     render(<ModLibrary />);
     const tabs = [...document.querySelectorAll(".ml-tab")].map((tab) => tab.textContent);
-    expect(tabs).toEqual(["MY PLANS3", "COMMUNITY..."]);
+    expect(tabs).toEqual(["MY PLANS3"]);
     expect(document.querySelector(".ml-tab[data-on]")?.textContent).toContain("MY PLANS");
     expect(screen.getByPlaceholderText("Find a plan")).toBeTruthy();
     expect(document.querySelector(".ml-signin")).toBeNull();
@@ -124,13 +113,4 @@ describe("the library", () => {
     expect(actions.removeDesign).toHaveBeenCalledWith("a");
   });
 
-  it("COMMUNITY shows the public shelf with its sort and tier, and counts what it found", () => {
-    render(<ModLibrary />);
-    fireEvent.click(screen.getByText("COMMUNITY"));
-    expect(screen.getByTestId("public-grid")).toBeTruthy();
-    expect(screen.getByPlaceholderText("Search setups (#tag, @name)")).toBeTruthy();
-    expect(document.querySelector(".ml-drop")?.textContent).toBe("Top voted");
-    expect([...document.querySelectorAll(".ml-drop")].map((key) => key.textContent)).toEqual(["Top voted", "Any tier"]);
-    expect([...document.querySelectorAll(".ml-tab")].at(-1)?.textContent).toBe("COMMUNITY7");
-  });
 });
