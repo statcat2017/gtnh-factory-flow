@@ -57,5 +57,6 @@ jobs:
           export SSH="ssh -i deploy_key -o UserKnownHostsFile=known_hosts -o StrictHostKeyChecking=yes"
           $SSH "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" "mkdir -p ${DEPLOY_PATH}/releases/${GITHUB_SHA::12}"
           scp -i deploy_key -o UserKnownHostsFile=known_hosts release.tgz "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${DEPLOY_PATH}/releases/${GITHUB_SHA::12}/release.tgz"
+          scp -i deploy_key -o UserKnownHostsFile=known_hosts infra/activate-release.sh infra/relink-datasets.sh "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${DEPLOY_PATH}/shared/"
           $SSH "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
-            "env DEPLOY_PATH=${DEPLOY_PATH} bash -s -- ${GITHUB_SHA::12}" < infra/activate-release.sh
+            "env DEPLOY_PATH=${DEPLOY_PATH} bash ${DEPLOY_PATH}/shared/activate-release.sh ${GITHUB_SHA::12}"
