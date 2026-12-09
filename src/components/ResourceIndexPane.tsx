@@ -88,10 +88,9 @@ export function ResourceIndexPane({
   const [resourceResults, setResourceResults] = useState<IndexedResource[]>([]);
   const [resourceTotal, setResourceTotal] = useState(0);
   const [resourceMod, setResourceMod] = useState("");
-  // Popular is the resting default: with nothing typed it shows what players
-  // actually build. A typed query still ranks name relevance first server-side,
-  // so the sort only decides the untyped list and ties.
-  const [resourceSort, setResourceSort] = useState<ResourceSortMode>("popular");
+  // Best match is the resting default and says what it does: name relevance
+  // on a typed query, the most-made items with nothing typed.
+  const [resourceSort, setResourceSort] = useState<ResourceSortMode>("relevance");
   const [resourceFilter, setResourceFilter] = useState<ResourceFilterMode>("all");
   const [resourceMods, setResourceMods] = useState<Array<{ id: string; count: number }>>([]);
   const [resourceSearchOutcome, setResourceSearchOutcome] = useState<SearchOutcome>(EXACT_SEARCH);
@@ -400,10 +399,9 @@ export function neiGridFit(width: number): { columns: number; slot: number } {
 /** One mouse notch is 100 on most platforms, so one notch is one page. */
 const RESOURCE_WHEEL_PAGE_DELTA = 80;
 
-type ResourceSortMode = "relevance" | "popular" | "name" | "mod" | "made" | "uses";
+type ResourceSortMode = "relevance" | "name" | "mod" | "made" | "uses";
 
 const RESOURCE_SORT_CHOICES: ReadonlyArray<{ value: ResourceSortMode; label: string }> = [
-  { value: "popular", label: "Most popular" },
   { value: "relevance", label: "Best match" },
   { value: "name", label: "Name A–Z" },
   { value: "mod", label: "By mod" },
@@ -939,7 +937,7 @@ function NeiListMenu({
 }) {
   const [anchor, setAnchor] = useState<ChromeAnchor>();
   const close = useCallback(() => setAnchor(undefined), []);
-  const changed = filter !== "all" || sort !== "popular";
+  const changed = filter !== "all" || sort !== "relevance";
   const filterLabel = RESOURCE_FILTER_CHOICES.find((choice) => choice.mode === filter)?.title ?? filter;
   const sortLabel = RESOURCE_SORT_CHOICES.find((choice) => choice.value === sort)?.label ?? sort;
   return (
