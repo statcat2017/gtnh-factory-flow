@@ -110,9 +110,7 @@ export function buildMachineList(
     const builtCount = crop
       ? count
       : solving
-        ? required > 0
-          ? (pin ?? required)
-          : 0
+        ? (pin ?? required)
         : usage > 0
           ? count
           : 0;
@@ -152,9 +150,13 @@ export function buildMachineList(
           : undefined;
     const avgEuT = report
       ? average((part) => part.report?.drawEuT ?? 0)
-      : euT !== undefined
-        ? euT * (solving ? 1 : usage)
-        : undefined;
+      : powerEuT !== undefined && powerEuT < 0
+        ? // A pinned consumer's average is the plan's actual burn (the solved
+          // requirement), never its pinned peak; in Build it is what runs.
+          -powerEuT * (solving ? required : usage > 0 ? count * usage : 0) * parallel
+        : euT !== undefined
+          ? euT * (solving ? 1 : usage)
+          : undefined;
     const steamLs = steam
       ? Math.max(...sections.map((part) => part.steam?.drawSteamPerTick ?? 0)) *
         20 *
