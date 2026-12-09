@@ -72,7 +72,7 @@ export function normalizeLoadedProjectWithNotice(
 }
 
 /**
- * A plan already in the one mode whose loose cell wires became tanks (a live plan landing through `applyLiveOps`),
+ * A plan whose loose cell wires became tanks on an earlier landing,
  * with the notice. The same object and no notice when it has none.
  */
 export function convertCellWiresWithNotice(project: FactoryProject): {

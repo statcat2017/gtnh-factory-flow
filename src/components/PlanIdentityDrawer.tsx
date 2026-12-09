@@ -14,8 +14,6 @@ import { ScreenshotButton } from "@/components/export/ScreenshotButton";
 import { CopyPlanButton } from "@/components/export/CopyPlanButton";
 import { EntryIconSlot, IconPicker, iconSuggestionsFromStats } from "@/components/IconPicker";
 import { formatRelativeDate } from "@/components/shelf-cards";
-import { LiveFaces, LiveStatusChip } from "@/components/live/LiveFaces";
-import { isLiveConfigured } from "@/lib/live/live-config";
 
 /**
  * The plan bar: a slim row above the board with the plan's icon, name and
@@ -87,8 +85,6 @@ export function PlanIdentityDrawer() {
     [project, lastResult],
   );
 
-  const live = isLiveConfigured();
-
   return (
     // min-w-0 matters: the board column's grid sizes its one track to its
     // items, and a bar whose min-content is the full meta text would widen
@@ -117,12 +113,6 @@ export function PlanIdentityDrawer() {
             {(descriptionDraft ?? project.description)?.trim() || "Add description…"}
           </span>
         </button>
-        {live ? (
-          <>
-            <LiveStatusChip />
-            <LiveFaces />
-          </>
-        ) : null}
         <ScreenshotButton />
         <CopyPlanButton />
       </div>

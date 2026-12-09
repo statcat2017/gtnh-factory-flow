@@ -24,13 +24,8 @@ import { useFactoryStore } from "@/store/factory-store";
 import { copyToClipboard } from "@/lib/clipboard";
 import { PastePlanDialog } from "./export/PastePlanDialog";
 import { openPlanFile } from "@/lib/import-export/open-plan-file";
-import { isLiveConfigured } from "@/lib/live/live-config";
 
-/**
- * With live plans, Share invites people into a plan (the plan bar) and
- * posting a copy to the library is Publish; without, posting is Share.
- */
-const PUBLISH_LABEL = isLiveConfigured() ? "Post a copy to Community" : "Share this setup";
+const PUBLISH_LABEL = "Share this setup";
 
 interface BoardActionsProps {
   /**
@@ -81,7 +76,7 @@ export function BoardActions({
   // trap, so the button waits until you are looking at the thing it posts.
   const isWelcomeCoveringBoard = useWelcomeTab().active;
   const canShare = !isWelcomeCoveringBoard && project.nodes.length > 0;
-  const shareWord = isLiveConfigured() ? "Publish" : "Share";
+  const shareWord = "Share";
   const shareTitle = isWelcomeCoveringBoard
     ? `${shareWord}: open a design tab first`
     : project.nodes.length === 0

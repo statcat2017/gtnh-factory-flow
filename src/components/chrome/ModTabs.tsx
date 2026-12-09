@@ -29,7 +29,6 @@ import {
 } from "./tab-reorder";
 import { ChromeMenu, chromeAnchorOf, MENU_ANCHOR_ATTR, type ChromeAnchor, type MenuEntry } from "./ChromeMenu";
 import { copyPlanCode } from "./share-actions";
-import { isLiveConfigured } from "@/lib/live/live-config";
 import { ChecklistIcon } from "./pixel-icons";
 
 /** What the tab strip asks of the bar: the dialogs it does not own. */
@@ -74,7 +73,6 @@ export function ModTabs({ onPaste }: ModTabsActions) {
   const activeDesignId = useDesignStore((state) => state.activeDesignId);
   const switchToDesign = useDesignStore((state) => state.switchToDesign);
   const addDesign = useDesignStore((state) => state.addDesign);
-  const addTaskBoard = useDesignStore((state) => state.addTaskBoard);
   const renameDesign = useDesignStore((state) => state.renameDesign);
   const closeDesigns = useDesignStore((state) => state.closeDesigns);
   const removeDesign = useDesignStore((state) => state.removeDesign);
@@ -329,21 +327,6 @@ export function ModTabs({ onPaste }: ModTabsActions) {
             void addDesign();
           },
         },
-        // Task boards come with live plans (the mod's + list has the same row).
-        ...(isLiveConfigured()
-          ? [
-              {
-                label: "New task board",
-                detail: "a plan of tasks",
-                onSelect: () => {
-                  playSfx("ui.page");
-                  leaveWelcomeTab();
-                  leaveLibrary();
-                  void addTaskBoard();
-                },
-              },
-            ]
-          : []),
         { label: "Open a plan...", detail: "My plans", onSelect: () => openLibrary({ kind: "all" }) },
         { label: "Open plan file...", detail: ".json", onSelect: () => document.querySelector<HTMLInputElement>("[data-plan-file-input]")?.click() },
         { label: "Paste plan", detail: "a plan link, code or file", onSelect: onPaste },
@@ -476,7 +459,6 @@ export function ModTabs({ onPaste }: ModTabsActions) {
                 className="mt-tab"
                 data-design-id={design.id}
                 data-active={active ? "" : undefined}
-                data-tasks={design.taskBoard ? "" : undefined}
                 data-dragging={drag?.id === design.id ? "" : undefined}
                 style={tabDragStyle(design.id)}
                 onPointerDown={(event) => {
@@ -525,7 +507,6 @@ export function ModTabs({ onPaste }: ModTabsActions) {
                   />
                 ) : (
                   <>
-                    {design.taskBoard ? <ChecklistIcon className="mt-tasks" /> : null}
                     <span className="mt-name">{design.name}</span>
                   </>
                 )}

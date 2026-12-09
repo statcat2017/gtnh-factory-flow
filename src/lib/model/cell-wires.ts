@@ -20,7 +20,7 @@ import type {
  * those litres, wired to both: the plan's numbers stay as they were (the tank is free and instant, as the hidden tank
  * the solver used to slip in was), and its empty cells show as the tank's own port.
  *
- * Runs where plans land (`normalizeLoadedProjectWithNotice`, a live plan's `applyLiveOps`, a paste) and nowhere else,
+ * Runs where plans land (`normalizeLoadedProjectWithNotice`, a paste) and nowhere else,
  * so the landing can say what changed. Pure and deterministic: the tank, its recipe and its wires take ids from the
  * wire they replace, so two screens converting one live plan write the same things.
  */

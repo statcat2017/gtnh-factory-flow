@@ -25,13 +25,7 @@ import { copyPlanCode, copyPlanLink, openInModRow, useModReach } from "./share-a
 import { PixelIcon } from "./pixel-icons";
 import { ControlsList } from "./ControlsList";
 import { HelpLinks } from "./help-links";
-import { isLiveConfigured } from "@/lib/live/live-config";
-import { useLiveSession } from "@/store/live-session";
 import { closeFeedback, useFeedbackOpen } from "@/components/flow/clean/feedback/feedback-store";
-import { initialsOf, inkOn } from "@/components/live/LiveFaces";
-
-/** Live plans (sharing, presence, task boards): none of it shows without NEXT_PUBLIC_LIVE_URL. */
-const LIVE = isLiveConfigured();
 
 function useHistoryShortcuts() {
   const undo = useFactoryStore((state) => state.undo);
@@ -100,10 +94,9 @@ export function ModBar({ onScreenshot, onSettings, onChangelog, onDevMenu, unrea
   const [menu, setMenu] = useState<{ kind: "share" | "help"; anchor: ChromeAnchor }>();
   const [pasting, setPasting] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(false);
-  const faces = useLiveSession((state) => (state.status === "off" ? 0 : state.present.length));
   // One row, nothing in a menu: short of room the tabs give way, then Plans and Share become icon keys, then the
   // gaps tighten (top-bar-fold.ts). A phone keeps its words and wraps (chrome.css), with its own give-way (useBarFit).
-  const step = useTopBarFit(barRef, { enabled: !compact, layoutKey: String(faces) });
+  const step = useTopBarFit(barRef, { enabled: !compact, layoutKey: "" });
   const fit = compact ? phoneFit : TOP_BAR_STEPS[step];
   const tight = compact ? phoneFit !== "roomy" : step === 2;
   const pictures = !compact && step >= 1;
@@ -152,7 +145,6 @@ export function ModBar({ onScreenshot, onSettings, onChangelog, onDevMenu, unrea
     <>
       <header ref={barRef} className="mb" data-mod-bar="" data-fit={fit} data-help-anchor="plan-actions">
       <ModTabs onPaste={() => setPasting(true)} />
-      {LIVE ? <LivePresence tight={tight} /> : null}
       {compact ? (
         <>
           <BarKey
@@ -261,55 +253,6 @@ export function ModBar({ onScreenshot, onSettings, onChangelog, onDevMenu, unrea
       {/* Outside the bar: its stacking context (z 30) would put the box under the side columns and drawers. */}
       {pasting ? <PastePlanDialog onClose={() => setPasting(false)} /> : null}
     </>
-  );
-}
-
-const LIVE_STATUS_TIP: Record<"live" | "connecting" | "offline", string> = {
-  live: "Live: every edit is saved as you make it",
-  connecting: "Connecting to the live plan",
-  offline: "Offline: your edits are kept here and go when the connection is back",
-};
-
-/**
- * Whether the open plan is live, and the faces of everyone else in it (one per account, initials in their colour),
- * at the end of the tab strip as the mod draws them. Nothing while the plan is not live.
- */
-function LivePresence({ tight }: { tight: boolean }) {
-  const status = useLiveSession((state) => state.status);
-  const present = useLiveSession((state) => state.present);
-  const pending = useLiveSession((state) => state.pending);
-  if (status === "off") return null;
-  // A narrow bar keeps the first two faces and counts the rest.
-  const shown = present.slice(0, tight ? 2 : 5);
-  const more = present.length - shown.length;
-  const waiting = status !== "live" && pending > 0 ? ` (${pending} waiting)` : "";
-  return (
-    <div
-      className="mb-live"
-      data-live-status={status}
-      {...tipAttrs({
-        id: "bar|live",
-        title: `${LIVE_STATUS_TIP[status]}${waiting}`,
-        sub: present.length > 0 ? `Here now: ${present.map((person) => person.username).join(", ")}` : undefined,
-      })}
-    >
-      <span className="mb-live-dot" data-status={status} aria-hidden />
-      {shown.length > 0 ? (
-        <span className="mb-faces" data-live-faces="">
-          {shown.map((person) => (
-            <span
-              key={person.id}
-              className="mb-face"
-              aria-label={person.client === "game" ? `${person.username} (in game)` : person.username}
-              style={{ background: person.color, color: inkOn(person.color) }}
-            >
-              {initialsOf(person.username)}
-            </span>
-          ))}
-          {more > 0 ? <span className="mb-face mb-face-more">+{more}</span> : null}
-        </span>
-      ) : null}
-    </div>
   );
 }
 

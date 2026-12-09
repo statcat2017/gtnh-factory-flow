@@ -22,18 +22,11 @@ import {
 } from "@/components/nei/ResourceIcon";
 import { type BrowseMode as PortBrowseMode } from "@/components/browse-menu";
 import { useFactoryStore } from "@/store/factory-store";
-import { useCardTaskStatus } from "@/lib/tasks/task-link-index";
-import { TASK_STATUS_COLOR } from "@/lib/tasks/task-links";
 import { buildPortFlowScope } from "../flow-scope";
 import { usePortRowBrowse } from "../use-port-row-browse";
 import { isWiringConnection } from "../connection-drag";
 import { CardActionsMenu } from "./menus/CardActionsMenu";
-import { openAddToTask } from "@/components/tasks/AddToTask";
-import { cardsForTask } from "@/lib/tasks/make-task";
-import { isLiveConfigured } from "@/lib/live/live-config";
 
-/** Task boards come with live plans: no Add to a task row without them. */
-const TASKS_ENABLED = isLiveConfigured();
 import { checklistLocked } from "../RecipeNode";
 import { wheelChangesValues } from "@/lib/device-settings";
 import { MobPickerMenu } from "../MobPickerMenu";
@@ -875,8 +868,6 @@ export function CleanCard({ view, actions, context, recipe, node }: CleanCardPro
   const { wasClick, onPointerDownCapture } = useClickSlop();
   const { zoomedOutNames: glanceNames, problemOutlines } = useDeviceSettings();
   const glance = glanceFace(view.glanceArt ? `url(${view.glanceArt})` : undefined, view.glance);
-  // A task board somewhere on this device is about this card: the most pressing one's colour, a dot before the name.
-  const taskStatus = useCardTaskStatus(view.nodeId);
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => ensureInteractionHost(), []);
   // Every prompt on the board shares one phase however late it mounted.
@@ -988,10 +979,8 @@ export function CleanCard({ view, actions, context, recipe, node }: CleanCardPro
           style={
             {
               "--cc-name-size": `${view.nameSize}px`,
-              ...(taskStatus ? { "--cc-task": TASK_STATUS_COLOR[taskStatus] } : {}),
             } as CSSProperties
           }
-          data-task={taskStatus}
           data-picker={view.hasPicker ? "" : undefined}
           data-open={listOpen ? "" : undefined}
           data-machine-menu-toggle={view.hasPicker ? "" : undefined}
@@ -1179,16 +1168,6 @@ export function CleanCard({ view, actions, context, recipe, node }: CleanCardPro
           onClose={() => setMenu(undefined)}
           onClone={() => cloneWithSound(duplicateNode, node.id)}
           onDelete={() => deleteNode(node.id)}
-          onAddToTask={
-            TASKS_ENABLED
-              ? () =>
-                  void openAddToTask(cardsForTask(node.id), {
-                    left: menu.x,
-                    top: menu.top,
-                    bottom: menu.bottom,
-                  })
-              : undefined
-          }
         />
       ) : null}
     </div>

@@ -4,21 +4,15 @@ import "./chrome.css";
 
 import { useRef, useState } from "react";
 import { useDeviceSettings } from "@/lib/device-settings";
-import { isLiveConfigured } from "@/lib/live/live-config";
 import { leaveLibrary } from "@/lib/library/library-tab";
 import type { RateUnit } from "@/lib/model/rate-unit";
-import { requestNewTask, setTaskView, useTaskView } from "@/lib/tasks/task-board-ui";
 import { tipAttrs } from "@/components/flow/clean/interaction";
-import "@/components/tasks/tasks.css";
 import { useDesignStore } from "@/store/design-store";
 import { useFactoryStore } from "@/store/factory-store";
 import { arrangeLabel, getBoardCommands, pressArrange, useArrangeState } from "./board-commands";
 import { BarKey, useBarFit } from "./bar-parts";
 import { ChromeMenu, chromeAnchorOf, type ChromeAnchor } from "./ChromeMenu";
 import { PixelBolt, PixelIcon } from "./pixel-icons";
-
-/** Task boards come with live plans: none of it shows without NEXT_PUBLIC_LIVE_URL. */
-const LIVE = isLiveConfigured();
 
 /** The rate unit key's four clocks, in the mod's order. */
 const RATE_ORDER: RateUnit[] = ["tick", "second", "minute", "hour"];
@@ -36,77 +30,17 @@ const STRIP_FIT = { tightBelow: 390, foldedBelow: 0 } as const;
 export function BoardToolbar() {
   const ref = useRef<HTMLElement | null>(null);
   const fit = useBarFit(ref, STRIP_FIT);
-  const isTaskBoard = useFactoryStore((state) => LIVE && state.project.primaryView === "tasks");
   return (
     <header ref={ref} className="mb mb-strip" data-board-toolbar="" data-fit={fit}>
-      {isTaskBoard ? <TaskBoardHeader /> : <BoardKeys tight={fit !== "roomy"} />}
+      <BoardKeys tight={fit !== "roomy"} />
     </header>
   );
 }
 
-/**
- * A task board's header, as the game's (TaskBoardView.drawHeader): its title and how many tasks it holds as plain
- * words, then Board / Chain (remembered per board in this browser) and New task at the right.
- */
-function TaskBoardHeader() {
-  const designId = useDesignStore((state) => state.activeDesignId);
-  const name = useDesignStore(
-    (state) => state.designs.find((entry) => entry.id === state.activeDesignId)?.name,
-  );
-  const count = useFactoryStore((state) => state.project.tasks?.length ?? 0);
-  const isReadOnly = useFactoryStore((state) => state.isReadOnly);
-  const view = useTaskView(designId);
-  const views = [
-    { id: "board", label: "Board", tip: "Show the tasks in columns", sub: undefined },
-    {
-      id: "chain",
-      label: "Chain",
-      tip: "Show the tasks as chains",
-      sub: "What each task waits on, left to right",
-    },
-  ] as const;
-  return (
-    <>
-      <div className="mb-group mb-group-left">
-        <span className="mb-title" data-plain="" data-task-board-title="">
-          {name?.trim() ? name : "Tasks"}
-        </span>
-        <span className="mb-count" data-plain="">
-          {count === 1 ? "1 task" : `${count} tasks`}
-        </span>
-      </div>
-      <div className="mb-group mb-group-right">
-        <span className="tb-switch" role="group" aria-label="View" data-task-view-switch="">
-          {views.map((each) => (
-            <button
-              key={each.id}
-              type="button"
-              aria-pressed={view === each.id}
-              data-task-view={each.id}
-              {...tipAttrs({ id: `task-view|${each.id}`, title: each.tip, sub: each.sub })}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => designId && setTaskView(designId, each.id)}
-            >
-              {each.label}
-            </button>
-          ))}
-        </span>
-        <BarKey
-          id="new-task"
-          label="New task"
-          off={isReadOnly}
-          tip="Add a task to To do"
-          onClick={() => requestNewTask()}
-        />
-      </div>
-    </>
-  );
-}
 
 function BoardKeys({ tight }: { tight: boolean }) {
-  // A live plan's undo is its own (recorded inverses of this person's edits): the keys read it when it is set.
-  const canUndo = useFactoryStore((state) => (state.liveUndo ? state.liveUndo.canUndo : state.undoHistory.length > 0));
-  const canRedo = useFactoryStore((state) => (state.liveUndo ? state.liveUndo.canRedo : state.redoHistory.length > 0));
+  const canUndo = useFactoryStore((state) => state.undoHistory.length > 0);
+  const canRedo = useFactoryStore((state) => state.redoHistory.length > 0);
   const undo = useFactoryStore((state) => state.undo);
   const redo = useFactoryStore((state) => state.redo);
   const rateUnit = useFactoryStore((state) => state.rateUnit);

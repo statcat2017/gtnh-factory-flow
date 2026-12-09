@@ -55,8 +55,6 @@ import {
   type RateUnit,
 } from "@/lib/model/rate-unit";
 import { registerBooksSink, solveBooks } from "./solve-books";
-import { liveUndoHandler, quietly } from "./live-edit-gate";
-import { applyOps, type LiveOp } from "@/lib/live/ops";
 import { applyEdgeInputOverride } from "@/lib/model/edge-input-overrides";
 import {
   applyRecipeInputOverrides,
@@ -295,31 +293,6 @@ interface FactoryStore {
   markHydratedProject: (project: FactoryProject) => void;
   undo: () => void;
   redo: () => void;
-  /**
-   * Set while a live plan is on the canvas: undo and redo apply recorded
-   * inverses of this person's own edits (live-session.ts), and these say
-   * whether there is one. Undefined: the store's own snapshot history.
-   */
-  liveUndo?: { canUndo: boolean; canRedo: boolean };
-  setLiveUndo: (liveUndo?: { canUndo: boolean; canRedo: boolean }) => void;
-  /**
-   * A live plan changed under the canvas (someone else's batch, an undo, a
-   * fresh snapshot): the ops land on the project as they are, keeping every
-   * untouched card the same object, and the books re-solve. Never an edit of
-   * this tab's, never in history, never sent back.
-   *
-   * There is one board mode: a live plan that is not in it yet (made by an
-   * older build, or by the game, which writes Solve plans) is converted as
-   * every landing plan is (`normalizeLoadedProjectWithNotice`), and the plan
-   * before and after the conversion come back for the live session to send
-   * as an edit, so every screen shows the same converted plan.
-   */
-  applyLiveOps: (ops: LiveOp[]) => { before: FactoryProject; after: FactoryProject } | undefined;
-  /**
-   * A task board edit (src/lib/tasks/task-board.ts): one undo step and, on a
-   * live plan, one batch. Tasks never feed the solve, so the books stay.
-   */
-  editTasks: (edit: (project: FactoryProject) => FactoryProject) => void;
   setDatasetManifest: (manifest: DatasetManifest, manifestUrl: string) => void;
   setDataset: (dataset: RecipeDataset) => void;
   /**
@@ -1082,7 +1055,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
   loadViewedProject: (project) => {
     quietBoardSoundsFor(1500);
     const { project: nextProject, notice } = normalizeLoadedProjectWithNotice(project);
-    quietly(() => write({
+    write({
       isReadOnly: true,
       // Only a conversion speaks here; the design store clears it when another plan lands.
       ...(notice ? { planNotice: notice } : {}),
@@ -1093,7 +1066,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       pendingBoardSelectionIds: undefined, pendingResourceConnection: undefined,
       nodeColorPaintMode: undefined, checklistMode: false,
       recipeBrowserResource: undefined, powerMenuOpen: false,
-    }));
+    });
   },
   planNotice: null,
   dismissPlanNotice: () => set({ planNotice: null }),
@@ -1184,7 +1157,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
     quietBoardSoundsFor(1500);
     const { project: loaded, notice } = normalizeLoadedProjectWithNotice(project, options);
     const nextProject = touchProject(loaded);
-    quietly(() => set({
+    set({
       ...(notice ? { planNotice: notice } : {}),
       project: nextProject,
       selectedNodeId: nextProject.nodes[0]?.id,
@@ -1194,12 +1167,12 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       lastResult: solveBooks(nextProject),
       undoHistory: [],
       redoHistory: [],
-    }));
+    });
   },
   markHydratedProject: (project) => {
     quietBoardSoundsFor(1500);
     const { project: nextProject, notice } = normalizeLoadedProjectWithNotice(project);
-    quietly(() => write({
+    write({
       isReadOnly: false,
       ...(notice ? { planNotice: notice } : {}),
       project: nextProject,
@@ -1210,76 +1183,10 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       lastResult: solveBooks(nextProject),
       undoHistory: [],
       redoHistory: [],
-    }));
-  },
-  liveUndo: undefined,
-  setLiveUndo: (liveUndo) => {
-    const current = get().liveUndo;
-    if (
-      current === liveUndo ||
-      (current && liveUndo && current.canUndo === liveUndo.canUndo && current.canRedo === liveUndo.canRedo)
-    ) {
-      return;
-    }
-    // Entering or leaving live editing: the snapshot history belongs to the
-    // other mode and must never restore over a live plan.
-    write(Boolean(current) === Boolean(liveUndo) ? { liveUndo } : { liveUndo, undoHistory: [], redoHistory: [] });
-  },
-  applyLiveOps: (ops) => {
-    if (ops.length === 0) {
-      return undefined;
-    }
-    let conversion: { before: FactoryProject; after: FactoryProject } | undefined;
-    quietly(() =>
-      write((state) => {
-        const landed = applyOps(state.project as unknown as Record<string, unknown>, ops) as unknown as FactoryProject;
-        // A plan in the one mode can still carry an older build's loose cell wires: only those convert (to tanks),
-        // never the rest of the funnel, which would move the game's own things.
-        const opened = landed.planMode
-          ? hasLooseCellWires(landed)
-            ? convertCellWiresWithNotice(landed)
-            : undefined
-          : normalizeLoadedProjectWithNotice(landed);
-        // Tests that keep the old modes get the plan back unconverted: nothing to send then.
-        const project = opened?.project.planMode ? opened.project : landed;
-        if (project !== landed) {
-          conversion = { before: landed, after: project };
-        }
-        const present = new Set<string>([
-          ...project.nodes.map((node) => node.id),
-          ...(project.storages ?? []).map((storage) => storage.id),
-          ...(project.annotations ?? []).map((annotation) => annotation.id),
-          ...(project.pockets ?? []).map((pocket) => pocket.id),
-        ]);
-        const selectedBoardIds = state.selectedBoardIds.filter((id) => present.has(id));
-        return {
-          project,
-          lastResult: solveBooks(project),
-          ...(conversion && opened?.notice ? { planNotice: opened.notice } : {}),
-          ...(selectedBoardIds.length === state.selectedBoardIds.length ? {} : { selectedBoardIds }),
-          ...(state.selectedNodeId && !present.has(state.selectedNodeId) ? { selectedNodeId: undefined } : {}),
-        };
-      }),
-    );
-    return conversion;
-  },
-  editTasks: (edit) => {
-    set((state) => {
-      const next = edit(state.project);
-      if (next === state.project) {
-        return state;
-      }
-      return withProjectHistory(state, { project: touchProject(next) });
     });
   },
   undo: () => {
-    const live = liveUndoHandler();
-    const liveUndo = get().liveUndo;
-    playEditSfx((live && liveUndo ? liveUndo.canUndo : get().undoHistory.length > 0) ? "board.undo" : "ui.deny");
-    if (live) {
-      live.undo();
-      return;
-    }
+    playEditSfx(get().undoHistory.length > 0 ? "board.undo" : "ui.deny");
     set((state) => {
       const previousProject = state.undoHistory.at(-1);
       if (!previousProject) {
@@ -1294,13 +1201,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
     });
   },
   redo: () => {
-    const live = liveUndoHandler();
-    const liveUndo = get().liveUndo;
-    playEditSfx((live && liveUndo ? liveUndo.canRedo : get().redoHistory.length > 0) ? "board.redo" : "ui.deny");
-    if (live) {
-      live.redo();
-      return;
-    }
+    playEditSfx(get().redoHistory.length > 0 ? "board.redo" : "ui.deny");
     set((state) => {
       const nextProject = state.redoHistory.at(-1);
       if (!nextProject) {
@@ -1343,7 +1244,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       isDatasetLoading: false,
     }));
   },
-  refreshProjectRecipes: (recipes, migration = {}) => quietly(() => {
+  refreshProjectRecipes: (recipes, migration = {}) => {
     setPresentation((state) => {
       if (recipes.length === 0) {
         return state;
@@ -1405,7 +1306,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
         lastResult: solveBooks(project),
       };
     });
-  }),
+  },
   clearDataset: () => {
     set({
       dataset: undefined,
@@ -2880,7 +2781,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       });
     });
   },
-  setPoolCellRatios: (ratios) => quietly(() => {
+  setPoolCellRatios: (ratios) => {
     setPresentation((state) => {
       const current = state.project.poolCellRatios ?? {};
       let changed = false;
@@ -2897,7 +2798,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       const project = touchProject({ ...state.project, poolCellRatios: merged });
       return { project, lastResult: solveBooks(project) };
     });
-  }),
+  },
   addPoolStorage: (resource, side, at, productionGroupId) => {
     set((state) => {
       if (productionGroupId && !state.project.productionGroups?.some((group) => group.id === productionGroupId)) return state;
@@ -3226,21 +3127,21 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       });
     });
   },
-  setProjectCommunityLink: (communityPlanId) => quietly(() => {
+  setProjectCommunityLink: (communityPlanId) => {
     set((state) => ({
       project: {
         ...state.project,
         metadata: { ...state.project.metadata, communityPlanId },
       },
     }));
-  }),
-  clearProjectCommunityLink: () => quietly(() => {
+  },
+  clearProjectCommunityLink: () => {
     set((state) => {
       const { communityPlanId: droppedId, ...metadata } = state.project.metadata ?? {};
       void droppedId;
       return { project: { ...state.project, metadata } };
     });
-  }),
+  },
   setProjectIdentity: (identity) => {
     set((state) => {
       const project = { ...state.project };
@@ -4958,6 +4859,15 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
   },
 })));
 
+
+/**
+ * Store-internal writes (metadata stamps, recipe refreshes, dataset swaps)
+ * are not player edits: nothing here turns them into undo steps or sounds.
+ */
+function quietly(edit: () => void): void {
+  edit();
+}
+
 function withProjectHistory(
   state: FactoryStore,
   updates: Partial<FactoryStore> & { project?: FactoryProject },
@@ -4965,12 +4875,6 @@ function withProjectHistory(
   if (!updates.project || updates.project === state.project) {
     return updates;
   }
-  // A live plan's undo is its recorded inverses (live-session.ts), never a
-  // snapshot: restoring one would wipe everyone else's edits since.
-  if (liveUndoHandler()) {
-    return updates;
-  }
-
   return {
     ...updates,
     undoHistory: pushProjectHistory(state.undoHistory, state.project),

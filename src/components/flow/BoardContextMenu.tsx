@@ -17,12 +17,6 @@ import { cloneWithSound } from "@/lib/sound/sfx";
 import { CANVAS_THEMES } from "./canvas-themes";
 import { CANVAS_PATTERNS, CANVAS_PATTERN_LABEL, useBoardView, writeBoardView } from "./board-view";
 import { addArrowAt, addBoxAt, addStickyNoteAt } from "./clean/note/note-actions";
-import { isLiveConfigured } from "@/lib/live/live-config";
-import { cardsForTask, selectedTaskCards } from "@/lib/tasks/make-task";
-import { openAddToTask } from "@/components/tasks/AddToTask";
-
-/** Task boards come with live plans: no Add to a task row without them. */
-const TASKS_ENABLED = isLiveConfigured();
 
 /**
  * THE BOARD'S ONE RIGHT-CLICK MENU. Right click the void, a card, a drawer
@@ -183,15 +177,6 @@ export function BoardContextMenu({
 
   return (
     <BoardMenu x={target.x} y={target.y} label="Board menu" onClose={onClose}>
-      {target.kind === "pane" && TASKS_ENABLED && selectedTaskCards().length > 0 ? (
-        <MenuRow
-          label="Add to a task"
-          onClick={() => {
-            onClose();
-            void openAddToTask(selectedTaskCards(), { left: target.x, top: target.y, bottom: target.y });
-          }}
-        />
-      ) : null}
       {target.kind === "pane" && planMode ? (
         <>
           <MenuRow label="Add sticky note" onClick={run(() => addStickyNoteAt(target.flow))} />
@@ -207,11 +192,6 @@ export function BoardContextMenu({
           nodeId={target.id}
           onClone={() => cloneWithSound(store().duplicateNode, target.id)}
           onDelete={() => store().deleteNode(target.id)}
-          onAddToTask={
-            TASKS_ENABLED
-              ? () => void openAddToTask(cardsForTask(target.id), { left: target.x, top: target.y, bottom: target.y })
-              : undefined
-          }
           close={onClose}
         />
       ) : null}

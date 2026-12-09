@@ -24,7 +24,6 @@ import { useWorkspaceView, writeWorkspaceView } from "@/lib/workspace-view";
 import { openPlanCodeFromAddress } from "@/lib/open-plan-code";
 import { useIsCompactViewport } from "@/lib/compact-view";
 import { startDesignTabSync } from "@/store/design-store";
-import { startLiveSessions } from "@/store/live-session";
 import { useLibraryTab } from "@/lib/library/library-tab";
 import { useWelcomeTab } from "@/lib/welcome/welcome-tab";
 import { AppHeader } from "./AppHeader";
@@ -32,11 +31,7 @@ import { ModLibrary } from "./chrome/ModLibrary";
 import { ModPowerPicker } from "./chrome/ModPowerPicker";
 import { WelcomePage } from "./welcome/WelcomePage";
 import { TabConflictNotice } from "./TabConflictNotice";
-import { LiveNotice } from "./live/LiveNotice";
-import { TaskBoard, TaskLinkIndexController } from "./tasks/TaskBoard";
-import { AddToTaskMenu } from "./tasks/AddToTask";
 import { BoardToolbar } from "./chrome/BoardToolbar";
-import { isLiveConfigured } from "@/lib/live/live-config";
 import { PowerSourceOverlay } from "./PowerSourceOverlay";
 import { FactoryFlow } from "./flow/FactoryFlow";
 import { useBoardSoundEffects } from "./flow/use-board-sound-effects";
@@ -191,9 +186,6 @@ export function FactoryPlannerApp() {
   // design current with their saves (design-store.ts, canvasBase).
   useEffect(() => startDesignTabSync(), []);
 
-  // A cloud plan on the canvas is edited live with everyone in it. Nothing at
-  // all without NEXT_PUBLIC_LIVE_URL (live-session.ts).
-  useEffect(() => startLiveSessions(), []);
 
   // Recorded here rather than in the resource panel: the charts must not lose
   // their history because the right column happened to be closed, and every
@@ -363,14 +355,11 @@ const BoardColumn = memo(function BoardColumn() {
   const isCompact = useIsCompactViewport();
   // A task board is a plan of its own kind: its tasks cover the board like the Library does, and a plan that is not
   // one never shows tasks. Only with live plans configured (tasks come with them).
-  const isTaskBoard = useFactoryStore((state) => state.project.primaryView === "tasks");
-  const showTasks = TASKS_ENABLED && isTaskBoard && !covering;
 
   return (
     <div className="grid h-full min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)]">
       <div className="min-w-0">
         {covering ? null : <TabConflictNotice />}
-        <LiveNotice />
       </div>
       {/*
         Welcome COVERS the board rather than replacing it: unmounting the board
@@ -378,13 +367,6 @@ const BoardColumn = memo(function BoardColumn() {
       */}
       <div className="relative min-h-0">
         <FactoryFlow />
-        {TASKS_ENABLED ? <TaskLinkIndexController /> : null}
-        {TASKS_ENABLED ? <AddToTaskMenu /> : null}
-        {showTasks ? (
-          <div className="absolute inset-0 z-30">
-            <TaskBoard />
-          </div>
-        ) : null}
         {/* The board's keys float over its top edge: no band, no space reserved. */}
         {covering ? null : <BoardToolbar />}
         {covering === "welcome" ? (
@@ -428,12 +410,10 @@ export function ColumnWorkspace({ workspace, onLoadDatasetVersion, header }: Wor
   const poolMode = useFactoryStore((state) => state.project.poolMode === true);
   const planLayout = usePlanLayout();
   const worksheet = poolMode;
-  // A task board has no overview (the game's): its columns take the overview's room too.
-  const taskBoard = useFactoryStore((state) => TASKS_ENABLED && state.project.primaryView === "tasks");
   const settings = useDeviceSettings();
   const itemsLeft = settings.itemsLeft;
   const railOpen = useRailView().open;
-  const hideBoardPanels = Boolean(covering) || worksheet || (taskBoard && planLayout);
+  const hideBoardPanels = Boolean(covering) || worksheet;
   // Plan boards: the two side columns have the widths the player dragged them to and give way to the board as the
   // window narrows (src/lib/workspace-columns.ts, fitPanels); the grid is written onto `main` as the window resizes.
   const mainRef = useRef<HTMLElement>(null);
@@ -470,7 +450,7 @@ export function ColumnWorkspace({ workspace, onLoadDatasetVersion, header }: Wor
     <PanelRail side={columns.itemsSide} label="Items" />
   );
   const overview =
-    covering || taskBoard ? (
+    covering ? (
       <div />
     ) : (
       <PlanOverview
@@ -515,7 +495,7 @@ export function ColumnWorkspace({ workspace, onLoadDatasetVersion, header }: Wor
           <>
             <div className="relative grid min-h-0 min-w-0" style={{ gridColumn: overviewColumn, gridRow: 2 }}>
               {overview}
-              {fit.overviewOpen && !taskBoard ? (
+              {fit.overviewOpen ? (
                 <SidePanelHandle panel="overview" edge={overviewEdge} fit={fit} />
               ) : null}
             </div>
@@ -617,9 +597,6 @@ export function CompactWorkspace({ workspace, onLoadDatasetVersion }: WorkspaceP
     </main>
   );
 }
-
-/** The task board comes with live plans; without them the app is exactly as before. */
-const TASKS_ENABLED = isLiveConfigured();
 
 /**
  * What a closed side column leaves behind: a 26px rail with the button that
