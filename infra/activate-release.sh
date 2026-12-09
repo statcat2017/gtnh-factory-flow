@@ -9,7 +9,7 @@ tar -xzf "${release}/release.tgz" -C "${release}"
 # Shared files survive releases; the release dir gets symlinks if shared has any.
 ln -sfn "${release}" "${DEPLOY_PATH}/current.tmp"
 mv -T "${DEPLOY_PATH}/current.tmp" "${DEPLOY_PATH}/current"
-bash infra/relink-datasets.sh
+bash ${DEPLOY_PATH}/shared/relink-datasets.sh
 export DEPLOY_PATH
 sudo /bin/systemctl restart gtnh-flow.service
 # The release's own activate helper is kept for the rollback script.
