@@ -35,6 +35,9 @@ jobs:
         run: npm ci && npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+          # Standalone builds bake next.config() in; the dataset proxy must be
+          # set at BUILD, not only in the unit's env (else local routes answer).
+          GTNH_DATASET_BACKEND_URL: https://gtnhplanner.com
 
       - name: Stage the standalone release
         run: |
