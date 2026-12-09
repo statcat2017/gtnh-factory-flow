@@ -108,6 +108,12 @@ export function designForPlan<
     if (key && design.cloud && design.cloud.ownerId === key.ownerId && design.cloud.designId === key.designId) {
       return design;
     }
+    // Accounts are stripped: the owner half of an old doc-key link is stale, so the
+    // design id alone names this device's copy (ids are unique, so a stranger's
+    // designId cannot collide with it).
+    if (key && !design.cloud && design.id === key.designId) {
+      return design;
+    }
   }
   return undefined;
 }

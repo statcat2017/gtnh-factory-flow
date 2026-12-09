@@ -546,8 +546,7 @@ export type ResourceQuerySort =
   | "mod"
   | "recipes"
   | "made"
-  | "uses"
-  | "popular";
+  | "uses";
 
 /**
  * How many recipes MAKE and how many USE each resource, read off the same
@@ -615,23 +614,21 @@ export async function queryDatasetResources(
     mod?: string;
     sort?: ResourceQuerySort;
     source?: ResourceSourceFilter;
-    /** Community popularity by `${kind}:${id}`, required only by sort "popular". */
-    popularity?: Map<string, number>;
   },
 ) {
   const catalog = await loadCatalog(versionId);
   // Nothing typed is the item list as it opens and as it scrolls: every resource, sorted, about a second of the one
-  // server thread on RC-2. The answer only changes with the catalog and the popularity sweep, so it is kept.
+  // server thread on RC-2. The answer only changes with the catalog, so it is kept.
   const blankKey =
     request.query.trim() === ""
       ? JSON.stringify([request.kind ?? "", request.mod ?? "", request.sort ?? "relevance", request.source ?? null])
       : undefined;
   const kept = blankKey === undefined ? undefined : blankResourceSearches.get(catalog)?.get(blankKey);
   const blank =
-    kept && kept.popularity === request.popularity ? kept.value : await searchDatasetResources(catalog, request);
+    kept ? kept.value : await searchDatasetResources(catalog, request);
   if (blankKey !== undefined && blank !== kept?.value) {
     const byKey = blankResourceSearches.get(catalog) ?? new Map();
-    byKey.set(blankKey, { popularity: request.popularity, value: blank });
+    byKey.set(blankKey, { value: blank });
     blankResourceSearches.set(catalog, byKey);
   }
   const { matches, modCounts, resolved } = blank;
@@ -655,7 +652,7 @@ export async function queryDatasetResources(
 type ResourceSearch = Awaited<ReturnType<typeof searchDatasetResources>>;
 const blankResourceSearches = new WeakMap<
   LoadedRecipeIndex,
-  Map<string, { popularity?: Map<string, number>; value: ResourceSearch }>
+  Map<string, { value: ResourceSearch }>
 >();
 
 async function searchDatasetResources(
@@ -724,7 +721,6 @@ async function searchDatasetResources(
     resolved.results,
     request.sort ?? "relevance",
     directionCounts,
-    request.popularity,
   );
   return { matches, modCounts, resolved };
 }
@@ -754,7 +750,6 @@ function sortResourceMatches(
   matches: Array<{ resourceIndex: number; score: number }>,
   sort: ResourceQuerySort,
   directionCounts: Map<string, { madeBy: number; usedBy: number }>,
-  popularity?: Map<string, number>,
 ) {
   const nameOf = (match: { resourceIndex: number }) => {
     const resource = catalog.resourceIndex[match.resourceIndex];
@@ -799,24 +794,6 @@ function sortResourceMatches(
     return [...matches].sort(
       (left, right) =>
         countsOf(right).usedBy - countsOf(left).usedBy || nameOf(left).localeCompare(nameOf(right)),
-    );
-  }
-
-  if (sort === "popular") {
-    // What the community actually builds, aggregated over shared setups. A
-    // typed query still wins first: "steel" must find steel, not the most
-    // popular thing named vaguely like it. Resources no plan has touched
-    // fall back to the best-match order behind everything with a score.
-    const popularityOf = (match: { resourceIndex: number }) => {
-      const resource = catalog.resourceIndex[match.resourceIndex];
-      return (resource && popularity?.get(`${resource.kind}:${resource.id}`)) ?? 0;
-    };
-    return [...matches].sort(
-      (left, right) =>
-        right.score - left.score ||
-        popularityOf(right) - popularityOf(left) ||
-        countsOf(right).madeBy - countsOf(left).madeBy ||
-        nameOf(left).localeCompare(nameOf(right)),
     );
   }
 

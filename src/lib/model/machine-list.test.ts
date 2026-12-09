@@ -141,6 +141,38 @@ describe("the machine list follows each board card", () => {
     expect(line.euT).not.toBeCloseTo(line.avgEuT!);
   });
 
+  it("bills a fully idle pinned card's peak at the pin, not zero", () => {
+    // The pin builds machines even when nothing can run them: the machines are on the
+    // board, so their peak draw is real. The average stays at what actually runs (none).
+    // Inputs nobody supplies: the slot starves, so the card cannot run at all.
+    const p = closeBoundaries({ ...project(), solveMode: true }, { inputs: "none" });
+    p.nodes[0]!.solvePin = 4;
+    const line = buildMachineList(p, calculateThroughput(p)).find((entry) => entry.nodeId === "n0")!;
+    expect(line.count).toBe(0);
+    expect(line.euT).toBeCloseTo(32, 5);
+    expect(line.avgEuT).toBe(0);
+  });
+
+  it("bills a pinned power consumer's average at what runs, not the pin", () => {
+    // A reactor pinned above its demand draws its pin at full tilt on peak, but the
+    // average column is the plan's actual burn: the solved requirement.
+    const consumer: Recipe = {
+      ...light,
+      id: "burn",
+      eut: 0,
+      power: { sourceId: "test", euPerTick: -32, stats: [] },
+    };
+    const p = closeBoundaries({ ...project(), solveMode: true });
+    p.recipes = [consumer, heavy];
+    p.nodes = [{ ...p.nodes[0]!, recipeId: "burn", solvePin: 2 }, p.nodes[2]!];
+    const result = calculateThroughput(p);
+    result.nodes.n0!.theoreticalMachinesRequired = 0.5;
+    const line = buildMachineList(p, result).find((entry) => entry.nodeId === "n0")!;
+    expect(line.count).toBeCloseTo(0.5, 5);
+    expect(line.euT).toBeCloseTo(64, 5);
+    expect(line.avgEuT).toBeCloseTo(16, 5);
+  });
+
   it("retains zero-demand cards at zero and does not bill retained nameplate results", () => {
     const p = closeBoundaries({ ...project(), solveMode: true });
     const lines = buildMachineList(p, calculateThroughput(p));

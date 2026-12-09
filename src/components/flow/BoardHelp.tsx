@@ -195,7 +195,7 @@ const LIBRARY: HelpCard = {
   title: "Plans",
   rows: [
     { icon: Library, text: "Your *plans*, in folders" },
-    { text: "*Community setups*: open in a new tab" },
+    { text: "*Duplicate*: a copy in My plans" },
     { text: "Favorites, saved and *posted* setups" },
   ],
 };

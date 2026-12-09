@@ -790,7 +790,7 @@ const inviteStep: Step = {
   id: "invite",
   actions: [closeMenus, A.wait(300)],
   note: {
-    text: "Your plans save as you edit, on any computer and in the game. *Share* invites someone to build the plan with you, live.",
+    text: "Your plans save as you edit, in this browser. *Share* hands the plan over: a link, a code or a file.",
     at: shareKey,
   },
 };
@@ -798,7 +798,7 @@ const inviteStep: Step = {
 const plansStep: Step = {
   id: "plans",
   actions: [closeMenus, A.click(plansKey, { label: "Plans" }), A.wait(1000)],
-  note: { text: "*Plans* has all your plans, and the ones people shared with you.", at: plansKey },
+  note: { text: "*Plans* has all your plans, kept in this browser.", at: plansKey },
 };
 
 const noticeOpen: Target = textOf("button", /^Open$/, css("[data-live-notice]"));

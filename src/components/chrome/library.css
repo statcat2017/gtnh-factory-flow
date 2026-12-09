@@ -250,12 +250,6 @@
   bottom: 5px;
   color: var(--mc-muted);
 }
-.ml-posted {
-  position: absolute;
-  right: 6px;
-  bottom: 5px;
-  color: #9fd9e6;
-}
 .ml-rename {
   position: absolute;
   left: 34px;
@@ -338,4 +332,38 @@
   flex: none;
   color: var(--mc-muted);
   padding: 0 4px;
+}
+
+/* The tile's options key: a visible control so touch reaches the tile's menu
+   without a long press. It sits over the tile's corner and always shows on
+   touch screens; with a pointer it waits for the tile's hover. */
+.ml-tile-more {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 18px;
+  height: 16px;
+  color: #a1a4ad;
+  font-family: inherit;
+  font-size: 8px;
+  line-height: 14px;
+  text-align: left;
+  padding-left: 3px;
+  cursor: pointer;
+}
+
+.ml-tile:hover .ml-tile-more,
+.ml-tile-more:focus-visible {
+  color: #f5c542;
+}
+
+@media (hover: none) {
+  .ml-tile-more {
+    opacity: 0.8;
+  }
+}
+
+.ml-fav {
+  color: #f5c542;
+  margin-right: 2px;
 }

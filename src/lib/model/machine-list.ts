@@ -106,13 +106,14 @@ export function buildMachineList(
     // Peak bills the machines the card builds at full draw; average bills what the plan actually runs.
     // In Solve/Pool the row's count is the solved requirement, but the card builds its pin when it has
     // one, so the two columns differ whenever a pin exceeds what its inputs can keep busy.
+    // What the plan actually runs: in Solve the solved requirement, in Build
+    // this card's machines for the share of the time it runs.
+    const runningCount = solving ? required : usage > 0 ? count * usage : 0;
     const pin = (node.solvePin ?? 0) > 0 ? node.solvePin! : undefined;
     const builtCount = crop
       ? count
       : solving
-        ? required > 0
-          ? (pin ?? required)
-          : 0
+        ? (pin ?? required)
         : usage > 0
           ? count
           : 0;
@@ -152,9 +153,13 @@ export function buildMachineList(
           : undefined;
     const avgEuT = report
       ? average((part) => part.report?.drawEuT ?? 0)
-      : euT !== undefined
-        ? euT * (solving ? 1 : usage)
-        : undefined;
+      : powerEuT !== undefined && powerEuT < 0
+        ? // A pinned consumer's average is the plan's actual burn (the solved
+          // requirement), never its pinned peak; in Build it is what runs.
+          -powerEuT * runningCount * parallel
+        : euT !== undefined
+          ? euT * (solving ? 1 : usage)
+          : undefined;
     const steamLs = steam
       ? Math.max(...sections.map((part) => part.steam?.drawSteamPerTick ?? 0)) *
         20 *

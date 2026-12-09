@@ -26,7 +26,13 @@ const actions = {
   addDesign: vi.fn(async () => undefined),
   removeDesign: vi.fn(async () => undefined),
   renameDesign: vi.fn(async () => undefined),
+  copyDesign: vi.fn(async () => undefined),
+  toggleFavorite: vi.fn(async () => undefined),
+  moveDesignToFolder: vi.fn(async () => undefined),
+  createFolder: vi.fn(async (name: string) => ({ id: "f2", name, createdAt: "2026-10-01T00:00:00.000Z", updatedAt: "2026-10-01T00:00:00.000Z" })),
 };
+const menuLabels = () =>
+  [...document.querySelectorAll('[role="menu"] [role="menuitem"] .mm-label')].map((element) => element.textContent);
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -40,6 +46,7 @@ beforeEach(() => {
       design("c", "Parked", { closed: true }),
     ],
     activeDesignId: "b",
+    folders: [{ id: "f1", name: "Oils", createdAt: "2026-10-01T00:00:00.000Z", updatedAt: "2026-10-01T00:00:00.000Z" }],
     ...actions,
   });
   stampOpened("a", Date.parse("2026-10-14T10:00:00.000Z"));
@@ -97,13 +104,16 @@ describe("the library", () => {
     expect(readLibraryTabState().active).toBe(false);
   });
 
-  it("right-click opens the tile's menu: Open, Rename, Copy plan code, Save to library, Delete plan", () => {
+  it("right-click opens the tile's menu: Open, Rename, Duplicate, Favourite, Move to folder, Copy plan code, Delete plan", () => {
     render(<ModLibrary />);
     fireEvent.contextMenu(screen.getByText("Benzene"));
     const rows = [...document.querySelectorAll('[role="menu"] [role="menuitem"]')].map((element) => element.textContent);
     expect(rows).toEqual([
       "Open",
       "Rename",
+      "Duplicatea copy in My plans",
+      "Favourite",
+      "Move to folder...",
       "Copy plan codeto paste or share",
       "Delete plan",
     ]);
@@ -113,4 +123,48 @@ describe("the library", () => {
     expect(actions.removeDesign).toHaveBeenCalledWith("a");
   });
 
+
+  it("opens plan options from the tile's own key: Duplicate, Favourite, Move to folder", () => {
+    render(<ModLibrary />);
+    fireEvent.click(screen.getByLabelText("Plan options for Benzene"));
+    expect(menuLabels()).toEqual([
+      "Open",
+      "Rename",
+      "Duplicate",
+      "Favourite",
+      "Move to folder...",
+      "Copy plan code",
+      "Delete plan",
+    ]);
+  });
+
+  it("duplicates, then favourites, from the tile's key", () => {
+    render(<ModLibrary />);
+    fireEvent.click(screen.getByLabelText("Plan options for Benzene"));
+    fireEvent.click(screen.getByText("Duplicate"));
+    expect(actions.copyDesign).toHaveBeenCalledWith("a");
+    fireEvent.click(screen.getByLabelText("Plan options for Benzene"));
+    fireEvent.click(screen.getByText("Favourite"));
+    expect(actions.toggleFavorite).toHaveBeenCalledWith("a");
+  });
+
+  it("files a plan into a folder, and makes one from the same menu", async () => {
+    render(<ModLibrary />);
+    fireEvent.click(screen.getByLabelText("Plan options for Benzene"));
+    fireEvent.click(screen.getByText("Move to folder..."));
+    expect(menuLabels()).toEqual(["No folder", "Oils", "New folder..."]);
+    fireEvent.click(screen.getByText("Oils"));
+    await vi.waitFor(() => expect(actions.moveDesignToFolder).toHaveBeenCalledWith("a", "f1"));
+    const prompt = vi.fn(() => "Solids");
+    vi.stubGlobal("prompt", prompt);
+    fireEvent.click(screen.getByLabelText("Plan options for Benzene"));
+    fireEvent.click(screen.getByText("Move to folder..."));
+    fireEvent.click(screen.getByText("New folder..."));
+    expect(prompt).toHaveBeenCalled();
+    await vi.waitFor(() => {
+      expect(actions.createFolder).toHaveBeenCalledWith("Solids");
+      expect(actions.moveDesignToFolder).toHaveBeenCalledWith("a", "f2");
+    });
+    vi.unstubAllGlobals();
+  });
 });

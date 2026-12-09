@@ -26,10 +26,9 @@ export async function GET(
         sortParam === "mod" ||
         sortParam === "recipes" ||
         sortParam === "made" ||
-        sortParam === "uses" ||
-        sortParam === "popular"
+        sortParam === "uses"
           ? sortParam
-          : undefined,
+          : undefined, // an unknown sort name answers the best match
       source: sourceParam === "plants" || sourceParam === "bees" ? sourceParam : undefined,
     });
     return NextResponse.json(result, {

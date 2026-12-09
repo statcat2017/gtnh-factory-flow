@@ -58,7 +58,7 @@ function useBackdropIcons(): string[] {
     queryRecipeDatasetResources(
       manifestUrl ?? DEFAULT_DATASET_MANIFEST_URL,
       version,
-      { query: "", offset: 0, limit: BACKDROP_ICON_COUNT, kind: "item", sort: "popular" },
+      { query: "", offset: 0, limit: BACKDROP_ICON_COUNT, kind: "item" },
       { signal: controller.signal },
     )
       .then((result) => {
