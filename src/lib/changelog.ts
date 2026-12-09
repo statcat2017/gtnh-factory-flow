@@ -40,6 +40,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "4.7.1",
+    date: "2026-12-09",
+    headline: "The planner runs on its own rails now",
+    notes: [
+      "Deploys and hosting moved to this project's own CI and server; the board, browsing and saving all behave as before.",
+      "The site URL is changing to its own domain; links copied from today carry it. Old plan codes keep working.",
+    ],
+  },
+  {
     version: "4.7.0",
     date: "2026-10-26",
     headline: "Arrange with or without groups",
