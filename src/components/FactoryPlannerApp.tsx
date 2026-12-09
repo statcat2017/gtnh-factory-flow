@@ -22,6 +22,8 @@ import { useDesignStore } from "@/store/design-store";
 import { recordResourceTrend, resetResourceTrends } from "@/lib/resource-trends";
 import { useWorkspaceView, writeWorkspaceView } from "@/lib/workspace-view";
 import { openPlanCodeFromAddress } from "@/lib/open-plan-code";
+import { openShareAddress } from "@/lib/share/share-view";
+import { SharedViewBar } from "@/components/share/SharedViewBar";
 import { useIsCompactViewport } from "@/lib/compact-view";
 import { startDesignTabSync } from "@/store/design-store";
 import { useLibraryTab } from "@/lib/library/library-tab";
@@ -156,6 +158,9 @@ export function FactoryPlannerApp() {
 
       void hydrateDesigns()
         .then(async () => {
+          // A copied plan's link (#p=...) opens as a new tab of its own.
+          // A share link (?s=<id>) opens its plan read-only, with Make a copy.
+          await openShareAddress();
           // A copied plan's link (#p=...) opens as a new tab of its own.
           await openPlanCodeFromAddress();
         })
@@ -351,6 +356,7 @@ function PlacementRevealer() {
 /** The board and its plan details, below the shared application bar. Memoised: the workspace around it re-renders when a column folds, never the board. */
 const BoardColumn = memo(function BoardColumn() {
   const covering = useCoveringPage();
+  const publicView = useDesignStore((state) => state.publicView);
   // The mod's bar renames in the tab menu and describes in the share box: no identity strip on a desktop board.
   const isCompact = useIsCompactViewport();
   // A task board is a plan of its own kind: its tasks cover the board like the Library does, and a plan that is not
@@ -359,6 +365,7 @@ const BoardColumn = memo(function BoardColumn() {
   return (
     <div className="grid h-full min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)]">
       <div className="min-w-0">
+        {covering ? null : publicView ? <SharedViewBar key={publicView.id} /> : null}
         {covering ? null : <TabConflictNotice />}
       </div>
       {/*

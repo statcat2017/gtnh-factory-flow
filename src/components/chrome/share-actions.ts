@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { flashNotice } from "@/components/flow/clean/rail/NoticeBar";
 import { copyToClipboard } from "@/lib/clipboard";
+import { publishPlan } from "@/lib/share/share-links";
 import { encodePlanCode, planCodeLink } from "@/lib/import-export/plan-code";
 import type { FactoryProject } from "@/lib/model/types";
 import {
@@ -133,4 +134,21 @@ async function copyCodeForMod(project: FactoryProject): Promise<void> {
     console.error(error);
     flashNotice("warn", "Couldn't write the plan out.");
   }
+}
+
+/**
+ * Publishes the plan for a share link and copies the link. Publishing is the one
+ * thing that may refuse: the notice says what failed, and nothing else changes.
+ */
+export async function publishShareLinkAndCopy(project: FactoryProject): Promise<void> {
+  const result = await publishPlan(project);
+  if (!result.ok) {
+    flashNotice("warn", result.message);
+    return;
+  }
+  const copied = await copyToClipboard(result.url);
+  flashNotice(
+    copied ? "info" : "warn",
+    copied ? "Copied the share link." : "The plan is shared, but the link didn't copy.",
+  );
 }
