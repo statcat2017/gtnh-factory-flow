@@ -40,6 +40,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "4.7.3",
+    date: "2026-12-13",
+    headline: "Recipe data now loads from this site",
+    notes: [
+      "Recipe and item data now comes from this planner's own server, so browsing no longer depends on another site staying up.",
+    ],
+  },
+  {
     version: "4.7.2",
     date: "2026-12-09",
     headline: "Fixed the deploy",
