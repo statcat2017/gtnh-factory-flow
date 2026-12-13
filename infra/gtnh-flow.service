@@ -8,6 +8,7 @@ WorkingDirectory=/opt/gtnh-app/current
 ExecStart=/usr/bin/node /opt/gtnh-app/current/server.js
 Environment=PORT=3003
 Environment=HOSTNAME=127.0.0.1
+Environment=NEXT_PUBLIC_SITE_URL=https://gtnh.statcat.co.uk
 # Unset: publishing answers 503, the rest of the app keeps working.
 # SHARE_BLOB_* go to the unit's env file (infra/env.example), not here.
 EnvironmentFile=-/opt/gtnh-app/shared/env

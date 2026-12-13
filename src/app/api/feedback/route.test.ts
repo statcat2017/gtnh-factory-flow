@@ -75,8 +75,8 @@ describe("the feedback route", () => {
     expect(repo).toBe("jackwrichards/gtnh-planner-mod");
     expect(issue.title).toBe("Idea: Copy a card");
     expect(issue.labels).toEqual(["from game", "enhancement"]);
-    expect(issue.body).toContain("[open in the planner](https://gtnhplanner.com/#p=gtnh1.");
-    expect(issue.body).toMatch(/\[plan file\]\(https:\/\/gtnhplanner\.com\/api\/feedback\/files\/[0-9a-f-]{36}\/plan-1\.json\)/);
+    expect(issue.body).toContain("[open in the planner](https://gtnh.statcat.co.uk/#p=gtnh1.");
+    expect(issue.body).toMatch(/\[plan file\]\(https:\/\/gtnh\.statcat\.co\.uk\/api\/feedback\/files\/[0-9a-f-]{36}\/plan-1\.json\)/);
   });
 
   it("opens a web planner's report under the web label, and refuses its shape dressed as the game's", async () => {

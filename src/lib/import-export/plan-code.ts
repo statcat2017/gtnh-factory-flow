@@ -21,7 +21,7 @@ import { FactoryJsonError, parseFactoryProjectJson } from "./factory-json";
 const CODE_PREFIX = "gtnh1.";
 
 /**
- * Where a code sits in a link: `https://gtnhplanner.com/#p=<code>`.
+ * Where a code sits in a link: `https://gtnh.statcat.co.uk/#p=<code>`.
  */
 export const PLAN_CODE_HASH_KEY = "p";
 

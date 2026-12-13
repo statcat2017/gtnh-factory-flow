@@ -8,7 +8,7 @@ import { APP_VERSION } from "@/lib/version";
 export const revalidate = 3600;
 
 export function GET() {
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://gtnhplanner.com";
+  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://gtnh.statcat.co.uk";
 
   const lines = [
     "# GTNH Planner",

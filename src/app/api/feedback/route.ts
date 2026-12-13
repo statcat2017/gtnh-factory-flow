@@ -21,7 +21,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** Where the issues are opened, and the site the links point at. */
-const SITE = "https://gtnhplanner.com";
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://gtnh.statcat.co.uk";
 
 /** A refusal, counted towards the gate's flood pause. */
 function refuse(status: number, error: string): NextResponse {

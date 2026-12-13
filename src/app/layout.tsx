@@ -119,7 +119,7 @@ const uiScaleBoot = uiScaleBootScript({
   snugMaxWidth: SNUG_MAX_WIDTH,
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://gtnhplanner.com";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://gtnh.statcat.co.uk";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
