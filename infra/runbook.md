@@ -17,7 +17,8 @@ Deploy happens only by CI, from `main`, on push and on dispatch
 3. Repo secrets: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`.
 
 ## Deploy
-`git push main` (CI-green merge) → build → release dir → restart. Verify:
+`git push main` (CI-green merge) → build → release dir → restart. Each deploy
+deletes its `release.tgz` and keeps the newest three releases. Verify:
 `curl https://gtnh.statcat.co.uk/api/version` matches `src/lib/version.ts`
 and the dataset manifest answers (AGENTS: after deploy, check /api/version).
 

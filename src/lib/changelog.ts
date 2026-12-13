@@ -40,6 +40,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "4.7.5",
+    date: "2026-12-13",
+    headline: "Machine and item pictures load from this site",
+    notes: [
+      "Machine and item pictures now come from this planner's own server, so they no longer depend on another site.",
+    ],
+  },
+  {
     version: "4.7.4",
     date: "2026-12-13",
     headline: "Links carry this site's own address",
